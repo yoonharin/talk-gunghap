@@ -12,15 +12,18 @@ export function Section({
   title,
   emoji,
   sample,
+  long,
   children,
 }: {
   title: string;
   emoji: string;
   sample?: boolean;
+  /** 내용이 길어 PDF에서 페이지를 넘어가도 되는 섹션 */
+  long?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-3xl border border-line bg-card p-5">
+    <section className={`rounded-3xl border border-line bg-card p-5 ${long ? "" : "print-keep"}`}>
       <div className="mb-4 flex items-center justify-between gap-2">
         <h2 className="text-lg font-black">
           <span aria-hidden>{emoji}</span> {title}
@@ -63,7 +66,7 @@ export function ReportCover({ data }: { data: PairReportData }) {
   };
 
   return (
-    <section className="rounded-3xl bg-card p-5 text-center shadow-lg shadow-brand/10">
+    <section className="print-keep rounded-3xl bg-card p-5 text-center shadow-lg shadow-brand/10">
       <p className="text-xs font-bold text-muted">{isFamily ? "우리 가족 한 장 분석" : "우리 사이 한 장 분석"}</p>
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">
         {personBox(a)}

@@ -38,7 +38,7 @@ export const AiAnalysisRequestSchema = z.object({
     .array(z.object({ label: speaker, character: z.string().max(30), stats: statsSchema }))
     .length(2),
   excerpt: z
-    .array(z.object({ who: speaker, t: z.string().max(11), text: z.string().max(220) }))
+    .array(z.object({ who: speaker, t: z.string().max(16), text: z.string().max(220) }))
     .min(10)
     .max(2000),
   coverage: z.number().min(0).max(1),
@@ -73,6 +73,14 @@ export const AiDeepSchema = z.object({
           .describe("대화 습관으로 본 애착 성향 (재미용 해석): 안정형 / 불안형 / 회피형 / 불안·회피 혼합형"),
         attachmentReason: z.string().describe("그 애착 성향으로 본 이유 2~3문장. 대화에서 보인 행동 근거로 설명"),
         whenUpset: z.string().describe("서운하거나 대화가 엇갈릴 때 보이는 대화 패턴 1~2문장"),
+        examples: z
+          .array(
+            z.object({
+              lines: z.array(z.number().int()).describe("<chat>의 줄 번호(#N의 N). 두 사람이 주고받은 연속된 2~5줄"),
+              point: z.string().describe("이 장면에서 보이는 사고방식 한 문장. {A}님/{B}님으로 지칭"),
+            }),
+          )
+          .describe("이 사람의 사고방식이 잘 드러나는 실제 대화 장면 3개, 서로 다른 날짜에서"),
       }),
     )
     .describe("A와 B 각각 1개씩, 총 2개"),
@@ -126,7 +134,13 @@ export function normalizePreview(r: AiPreview): PreviewPart {
   return { nickname: clip(r.nickname, 25), overview: clip(r.overview, 400) };
 }
 
-export function normalizeDeep(r: AiDeep, disclaimer: string): DeepPart {
+/** AI가 고른 줄 번호를 검사한다: 정수, 범위 안, 중복 제거, 순서 정렬, 최대 5줄 */
+function cleanLineRefs(refs: number[], lineCount: number): number[] {
+  const ok = [...new Set(refs.filter((n) => Number.isInteger(n) && n >= 0 && n < lineCount))].sort((a, b) => a - b);
+  return ok.slice(0, 5);
+}
+
+export function normalizeDeep(r: AiDeep, disclaimer: string, lineCount = Number.MAX_SAFE_INTEGER): DeepPart {
   const styles = (["A", "B"] as const).map((who) => r.thinkingStyles.find((t) => t.who === who));
   if (styles.some((s) => !s)) throw new AiReportValidationError("thinkingStyles에 A와 B가 모두 있어야 합니다");
   if (r.goodMatch.length === 0 || r.misunderstandings.length === 0 || r.tips.length === 0) {
@@ -142,6 +156,11 @@ export function normalizeDeep(r: AiDeep, disclaimer: string): DeepPart {
       attachmentStyle: s!.attachmentStyle,
       attachmentReason: clip(s!.attachmentReason, 300),
       whenUpset: clip(s!.whenUpset, 200),
+      // 없는 줄 번호(지어낸 대화)는 버린다
+      examples: (s!.examples ?? [])
+        .map((e) => ({ point: clip(e.point, 150), lineRefs: cleanLineRefs(e.lines, lineCount) }))
+        .filter((e) => e.lineRefs.length > 0)
+        .slice(0, 3),
     })),
     goodMatch: r.goodMatch.slice(0, 3).map((g) => ({ title: clip(g.title, 40), detail: clip(g.detail, 250) })),
     misunderstandings: r.misunderstandings
@@ -158,8 +177,8 @@ export function normalizeDeep(r: AiDeep, disclaimer: string): DeepPart {
 }
 
 /** 전체 리포트 정리 (테스트·호환용) */
-export function normalizeAiReport(r: AiReport, disclaimer: string): Omit<DeepReport, "compatibility"> {
-  return { ...normalizePreview(r), ...normalizeDeep(r, disclaimer) };
+export function normalizeAiReport(r: AiReport, disclaimer: string, lineCount?: number): Omit<DeepReport, "compatibility"> {
+  return { ...normalizePreview(r), ...normalizeDeep(r, disclaimer, lineCount) };
 }
 
 /** {A}/{B} 표기와 "A"/"B" id를 실제 이름·id로 바꾼다 (브라우저에서 실행) */

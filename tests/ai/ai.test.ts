@@ -89,6 +89,7 @@ const goodReport: AiReport = {
       attachmentStyle: "안정형",
       attachmentReason: "이유",
       whenUpset: "패턴",
+      examples: [{ lines: [3, 1, 2, 2, 999], point: "예시" }, { lines: [500], point: "지어낸 줄" }],
     },
     {
       who: "A",
@@ -99,6 +100,7 @@ const goodReport: AiReport = {
       attachmentStyle: "불안형",
       attachmentReason: "이유",
       whenUpset: "패턴",
+      examples: [],
     },
   ],
   goodMatch: [{ title: "핑퐁", detail: "{A}와 {B}" }],
@@ -116,6 +118,12 @@ describe("AI 응답 검사·정리", () => {
     expect(r.thinkingStyles.map((t) => t.participantId)).toEqual(["A", "B"]);
     expect(r.thinkingStyles[1].habits).toHaveLength(4);
     expect(r.thinkingStyles[0].attachmentStyle).toBe("불안형");
+  });
+
+  it("예시 대화 줄 번호는 범위 안·중복 없이·정렬해서 남기고, 없는 번호만 있는 예시는 버린다", () => {
+    const r = normalizeAiReport(goodReport, "면책", 100);
+    const b = r.thinkingStyles.find((t) => t.participantId === "B")!;
+    expect(b.examples).toEqual([{ point: "예시", lineRefs: [1, 2, 3] }]);
     expect(r.tips[1].to).toBeNull();
     expect(r.tips[1].tryThis).toBeUndefined();
   });

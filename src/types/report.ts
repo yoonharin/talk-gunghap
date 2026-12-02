@@ -20,6 +20,26 @@ export interface ThinkingStyle {
   attachmentReason?: string;
   /** 서운하거나 엇갈릴 때 보이는 대화 패턴 1~2문장 */
   whenUpset?: string;
+  /** 사고방식이 드러나는 실제 대화 장면 (최대 3개) */
+  examples?: ThinkingExample[];
+}
+
+/** 예시 대화 한 줄 (AI가 고른 줄 번호를 브라우저에서 실제 대화로 바꾼 것) */
+export interface ExampleLine {
+  /** "YYYY-MM-DD HH:mm" */
+  t: string;
+  /** 말한 사람의 participantId */
+  who: string;
+  /** 개인정보를 가린 실제 대화 */
+  text: string;
+}
+
+export interface ThinkingExample {
+  /** 이 장면에서 보이는 점 한 문장 */
+  point: string;
+  /** AI가 고른 줄 번호 (서버 → 브라우저 전달용, 화면에 보여 줄 때는 lines 로 바뀜) */
+  lineRefs?: number[];
+  lines?: ExampleLine[];
 }
 
 export const ATTACHMENT_STYLES = ["안정형", "불안형", "회피형", "불안·회피 혼합형"] as const;

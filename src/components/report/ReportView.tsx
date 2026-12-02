@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import CharacterAvatar from "@/components/character/CharacterAvatar";
 import InAppBrowserNotice from "@/components/common/InAppBrowserNotice";
 import RedirectHome from "@/components/common/RedirectHome";
+import ExampleChats from "@/components/report/ExampleChats";
 import SavePdfButton from "@/components/report/SavePdfButton";
 import { CompatibilityScore, ReportCover, Section } from "@/components/report/ReportParts";
 import type { ParticipantStats } from "@/core/analysis/statistics";
@@ -127,9 +128,20 @@ function ReportContent({
   const pdfName = `톡궁합_리포트_${safe(a.name)}_${safe(b.name)}_${ymd}`;
 
   return (
-    <div className="flex flex-col gap-5 pt-2">
+    <div className="flex flex-col gap-5 pt-2 print:pt-0">
       <InAppBrowserNotice />
       <SavePdfButton fileName={pdfName} />
+
+      {/* PDF 에만 보이는 리포트 제목 */}
+      <div className="hidden border-b-2 border-brand pb-3 print:block">
+        <p className="text-xs font-black tracking-wide text-brand">톡궁합 상세 리포트</p>
+        <p className="mt-1 text-2xl font-black">
+          {a.name} <span className="text-brand">×</span> {b.name}
+        </p>
+        <p className="mt-1 text-xs text-muted">
+          {today.getFullYear()}년 {today.getMonth() + 1}월 {today.getDate()}일 생성
+        </p>
+      </div>
 
       {free && (
         <div className="rounded-2xl border border-line bg-card px-4 py-2 text-center text-[11px] font-bold text-muted print:hidden">
@@ -177,7 +189,7 @@ function ReportContent({
       </Section>
 
       {/* 4. 대화 사고방식 */}
-      <Section title="각자의 대화 사고방식" emoji="🧠" sample={data.deepIsSample}>
+      <Section title="각자의 대화 사고방식" emoji="🧠" sample={data.deepIsSample} long>
         <div className="flex flex-col gap-4">
           {report.thinkingStyles.map((t) => {
             const p = personOf(t.participantId)!;
@@ -219,13 +231,22 @@ function ReportContent({
                     <b className="text-brand-strong">서운할 때는</b> {t.whenUpset}
                   </p>
                 )}
+
+                {t.examples && (
+                  <ExampleChats
+                    examples={t.examples}
+                    ownerId={t.participantId}
+                    names={{ [a.participantId]: a.name, [b.participantId]: b.name }}
+                  />
+                )}
               </article>
             );
           })}
         </div>
         <p className="mt-4 text-[11px] leading-relaxed text-muted">
           애착 성향은 대화 습관(먼저 연락하는 빈도, 답장 길이, 감정 표현 방식 등)으로 본 재미용 해석이에요. 심리 검사나
-          진단이 아니에요.
+          진단이 아니에요. 예시 대화는 실제 대화(전화번호 등은 가린 상태)라서, 캡처나 PDF를 다른 사람과 나눌 때는 주의해
+          주세요.
         </p>
       </Section>
 
@@ -253,7 +274,7 @@ function ReportContent({
       </Section>
 
       {/* 6. 사이가 더 좋아지는 대화법 */}
-      <Section title="사이가 더 좋아지는 대화법" emoji="🌱" sample={data.deepIsSample}>
+      <Section title="사이가 더 좋아지는 대화법" emoji="🌱" sample={data.deepIsSample} long>
         <ul className="flex flex-col gap-4">
           {report.tips.map((tip) => {
             const p = personOf(tip.to);
@@ -277,9 +298,7 @@ function ReportContent({
       <p className="text-center text-[11px] leading-relaxed text-muted">{report.disclaimer}</p>
 
       {/* PDF 에만 보이는 출처·날짜 */}
-      <p className="hidden text-center text-[10px] text-muted print:block">
-        톡궁합 · {today.getFullYear()}.{today.getMonth() + 1}.{today.getDate()} 생성
-      </p>
+      <p className="hidden text-center text-[10px] text-muted print:block">톡궁합 · talk-gunghap.vercel.app</p>
 
       <SavePdfButton fileName={pdfName} />
 

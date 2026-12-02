@@ -23,7 +23,7 @@ export type Speaker = "A" | "B";
 
 export interface AiExcerptLine {
   who: Speaker;
-  /** "MM-DD HH:mm" (연도·초 제외) */
+  /** "YYYY-MM-DD HH:mm" (초 제외) — 예시 대화에 날짜를 보여 주려고 연도까지 둔다 */
   t: string;
   text: string;
 }
@@ -59,7 +59,7 @@ export interface AiAnalysisInput {
 }
 
 function shortTime(ts: string | null): string {
-  return ts ? `${ts.slice(5, 10)} ${ts.slice(11, 16)}` : "";
+  return ts ? `${ts.slice(0, 10)} ${ts.slice(11, 16)}` : "";
 }
 
 /** 전체에서 고르게 퍼진 구간들을 고른다 */

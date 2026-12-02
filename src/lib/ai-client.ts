@@ -6,7 +6,7 @@
 import type { CharacterAssignment } from "@/core/analysis/character";
 import type { RoleAssignment } from "@/core/analysis/roles";
 import type { ChatStatistics } from "@/core/analysis/statistics";
-import { buildAiInput } from "@/core/ai/input-builder";
+import { buildAiInput, type AiExcerptLine } from "@/core/ai/input-builder";
 import { personalizeReport, type DeepPart, type PreviewPart } from "@/core/ai/schema";
 import type { AiContext, AiPreviewState, DeepState } from "@/lib/chat-store";
 import type { ParsedChat, RelationshipType } from "@/types/chat";
@@ -101,8 +101,38 @@ export async function requestDeep(ctx: AiContext, receiptToken: string): Promise
     if (res.status === 503 && errCode(json) === "AI_NOT_CONFIGURED") return { status: "sample" };
     if (!res.ok || !json?.deep) return { status: "failed", message: errMessage(json, "상세 리포트를 만들지 못했어요.") };
     const model = String((json.meta as { model?: string } | undefined)?.model ?? "");
-    return { status: "done", deep: personalize(json.deep as DeepPart, ctx), model };
+    const deep = resolveExamples(personalize(json.deep as DeepPart, ctx), ctx);
+    return { status: "done", deep, model };
   } catch {
     return { status: "failed", message: "상세 리포트 응답이 너무 늦거나 연결이 끊겼어요." };
   }
+}
+
+/**
+ * AI가 고른 줄 번호를 실제 대화(가린 발췌)로 바꾼다.
+ * AI가 문장을 지어내지 못하도록, 화면에는 언제나 서버로 보냈던 실제 줄만 보여 준다.
+ */
+export function resolveExamples(deep: DeepPart, ctx: AiContext): DeepPart {
+  let excerpt: AiExcerptLine[] = [];
+  try {
+    excerpt = (JSON.parse(ctx.inputJson) as { excerpt: AiExcerptLine[] }).excerpt ?? [];
+  } catch {
+    return deep;
+  }
+  const idOf = (who: "A" | "B") => (who === "A" ? ctx.people.A.id : ctx.people.B.id);
+  return {
+    ...deep,
+    thinkingStyles: deep.thinkingStyles.map((t) => ({
+      ...t,
+      examples: (t.examples ?? [])
+        .map((e) => ({
+          point: e.point,
+          lines: (e.lineRefs ?? [])
+            .map((n) => excerpt[n])
+            .filter(Boolean)
+            .map((l) => ({ t: l.t, who: idOf(l.who), text: l.text })),
+        }))
+        .filter((e) => e.lines.length > 0),
+    })),
+  };
 }

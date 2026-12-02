@@ -132,5 +132,5 @@ export function runPreviewAnalysis(input: AiAnalysisRequest): Promise<{ result: 
 }
 
 export function runDeepAnalysis(input: AiAnalysisRequest): Promise<{ result: DeepPart; meta: AiRunMeta }> {
-  return run(input, "deep", AiDeepSchema, (p) => normalizeDeep(p, DISCLAIMER));
+  return run(input, "deep", AiDeepSchema, (p) => normalizeDeep(p, DISCLAIMER, input.excerpt.length));
 }

@@ -60,33 +60,39 @@ body {
 /* ── PDF 저장(인쇄)용 ── */
 @page {
   size: A4;
-  margin: 12mm;
+  /* 여백 0: 브라우저가 주소·날짜·제목(머리글/바닥글)을 찍을 자리가 없어진다. 여백은 아래 .print-wide 안쪽에 준다 */
+  margin: 0;
 }
 
 @media print {
-  /* 배경색·막대그래프 색이 빠지지 않게 */
+  /* 배경색·말풍선·막대그래프 색이 빠지지 않게 */
   * {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+    box-shadow: none !important;
+    animation: none !important;
   }
   html,
   body {
     background: var(--background) !important;
   }
-  /* 그림자·애니메이션은 인쇄에서 뺀다 */
-  * {
-    box-shadow: none !important;
-    animation: none !important;
+  /* 리포트 내용만: 화면 전용 요소는 숨긴다 */
+  .print-hide {
+    display: none !important;
   }
-  /* 카드·섹션이 페이지 중간에서 잘리지 않게 */
-  section,
+  /* 화면은 휴대폰 폭이지만 PDF는 종이 폭을 넉넉히 쓰고, 종이 여백을 안쪽에 준다 */
+  .print-wide {
+    max-width: 680px !important;
+    padding: 14mm 12mm !important;
+  }
+  /* 카드·말풍선 묶음·작은 섹션은 페이지 중간에서 잘리지 않게 (긴 섹션은 넘어가도 됨) */
   article,
-  li {
+  li,
+  .print-keep {
     break-inside: avoid;
     page-break-inside: avoid;
   }
-  /* 화면은 휴대폰 폭이지만 PDF는 종이 폭을 넉넉히 쓴다 */
-  .print-wide {
-    max-width: 640px !important;
+  h2 {
+    break-after: avoid;
   }
 }
