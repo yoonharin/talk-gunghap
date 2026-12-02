@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  --background: #fff7f3;
+  --foreground: #2b2024;
+  --muted: #7d6b71;
+  --brand: #ff5c7a;
+  --brand-strong: #e8405f;
+  --brand-soft: #ffe3e8;
+  --kakao: #fee500;
+  --card: #ffffff;
+  --line: #f1dfe2;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-kakao: var(--kakao);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --font-sans: var(--font-noto-sans-kr), system-ui, sans-serif;
+}
+
+/* 다음 단계 버튼 깜빡임 */
+@keyframes blink-cta {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgb(255 92 122 / 0.55);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.03);
+    box-shadow: 0 0 0 10px rgb(255 92 122 / 0);
+  }
+}
+
+.animate-blink {
+  animation: blink-cta 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-blink {
+    animation: none;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  word-break: keep-all;
+}

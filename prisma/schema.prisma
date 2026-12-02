@@ -1,0 +1,135 @@
+// 톡궁합 DB 스키마 (기획서 16장)
+// 원칙: 원본 TXT와 메시지 원문은 저장하지 않는다. 리포트 JSON에는 원문 인용을 넣지 않는다.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RelationshipType {
+  couple
+  friend_1on1
+  friend_group
+}
+
+enum AnalysisStatus {
+  uploaded     // 파싱 완료, 참여자 선택 대기
+  queued
+  analyzing
+  completed
+  failed
+  deleted
+}
+
+enum ReportType {
+  preview      // 무료 미리보기
+  basic        // 990원 간단 분석
+  couple_deep  // 2,900원 연인 심층
+  friend_deep  // 2,900원 친구 분석
+  premium      // 4,900원 심층 관계 분석
+}
+
+enum PaymentStatus {
+  ready
+  done
+  canceled
+  failed
+  refunded
+  partial_refunded
+}
+
+model User {
+  id        String     @id @default(cuid())
+  email     String?    @unique
+  createdAt DateTime   @default(now()) @map("created_at")
+  analyses  Analysis[]
+
+  @@map("users")
+}
+
+model Analysis {
+  id               String           @id @default(cuid())
+  userId           String?          @map("user_id")
+  user             User?            @relation(fields: [userId], references: [id])
+  /// 비회원 결과 접근용 토큰의 해시 (원본 토큰은 저장하지 않음)
+  accessTokenHash  String           @unique @map("access_token_hash")
+  relationshipType RelationshipType @map("relationship_type")
+  status           AnalysisStatus   @default(uploaded)
+  /// 실제 처리 단계 (진행 화면 표시용: reading | personal | relationship | rendering)
+  progressStep     String?          @map("progress_step")
+  failureReason    String?          @map("failure_reason")
+  startDate        DateTime?        @map("start_date")
+  endDate          DateTime?        @map("end_date")
+  messageCount     Int              @map("message_count")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  expiresAt        DateTime         @map("expires_at")
+
+  participants   Participant[]
+  reports        Report[]
+  payments       Payment[]
+  consentRecords ConsentRecord[]
+
+  @@index([expiresAt])
+  @@map("analyses")
+}
+
+model Participant {
+  id           String   @id @default(cuid())
+  analysisId   String   @map("analysis_id")
+  analysis     Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  /// 분석 처리 후 null 로 지운다
+  originalName String?  @map("original_name")
+  displayName  String   @map("display_name")
+  messageCount Int      @map("message_count")
+  isSelected   Boolean  @default(true) @map("is_selected")
+
+  @@index([analysisId])
+  @@map("participants")
+}
+
+model Report {
+  id         String     @id @default(cuid())
+  analysisId String     @map("analysis_id")
+  analysis   Analysis   @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  reportType ReportType @map("report_type")
+  reportJson Json       @map("report_json")
+  isPaid     Boolean    @default(false) @map("is_paid")
+  createdAt  DateTime   @default(now()) @map("created_at")
+
+  @@unique([analysisId, reportType])
+  @@map("reports")
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  analysisId      String        @map("analysis_id")
+  analysis        Analysis      @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  orderId         String        @unique @map("order_id")
+  productCode     String        @map("product_code")
+  /// 서버에서 결정한 금액(원). 승인 시 결제사 금액과 대조한다.
+  amount          Int
+  paymentStatus   PaymentStatus @default(ready) @map("payment_status")
+  paymentProvider String        @map("payment_provider")
+  /// 결제사 거래 키 (승인 멱등성 처리용)
+  paymentKey      String?       @unique @map("payment_key")
+  approvedAt      DateTime?     @map("approved_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@index([analysisId])
+  @@map("payments")
+}
+
+model ConsentRecord {
+  id            String   @id @default(cuid())
+  analysisId    String   @map("analysis_id")
+  analysis      Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  policyVersion String   @map("policy_version")
+  consentedAt   DateTime @default(now()) @map("consented_at")
+
+  @@index([analysisId])
+  @@map("consent_records")
+}

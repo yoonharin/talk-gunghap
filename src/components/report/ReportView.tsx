@@ -1,0 +1,251 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef } from "react";
+import CharacterAvatar from "@/components/character/CharacterAvatar";
+import { CompatibilityScore, ReportCover, Section } from "@/components/report/ReportParts";
+import type { ParticipantStats } from "@/core/analysis/statistics";
+import { requestDeep } from "@/lib/ai-client";
+import { updateAnalysisResult } from "@/lib/chat-store";
+import { buildPairReportData } from "@/lib/report-data";
+import { useAnalysisResult } from "@/lib/use-analysis-result";
+
+const HABIT_ROWS: { label: string; value: (s: ParticipantStats) => number; unit: string }[] = [
+  { label: "보낸 메시지", value: (s) => s.messageCount, unit: "개" },
+  { label: "먼저 말 걸기", value: (s) => s.conversationStarts, unit: "번" },
+  { label: "질문", value: (s) => s.questionCount, unit: "번" },
+  { label: "ㅋㅋ·ㅎㅎ 웃음", value: (s) => s.laughCount, unit: "번" },
+  { label: "평균 메시지 길이", value: (s) => s.avgTextLength, unit: "자" },
+  { label: "연달아 보내기", value: (s) => s.avgBurst, unit: "개" },
+];
+
+function Notice({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="mt-4 rounded-2xl border border-line bg-card p-6 text-center">
+      <div className="text-sm leading-relaxed text-muted">{children}</div>
+      {action ?? (
+        <Link href="/" className="mt-4 inline-block font-bold text-brand">
+          처음으로
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export default function ReportView() {
+  const result = useAnalysisResult();
+  const started = useRef(false);
+
+  // 결제가 확인됐고 아직 상세 리포트가 없으면 AI에 요청한다 (결제 영수증을 서버가 검증)
+  useEffect(() => {
+    if (!result?.payment || !result.aiContext || result.deep.status !== "none" || started.current) return;
+    started.current = true;
+    const { aiContext, payment } = result;
+    requestDeep(aiContext, payment.receiptToken).then((deep) => {
+      started.current = false;
+      updateAnalysisResult({ deep });
+    });
+  }, [result]);
+
+  if (result === undefined) return <p className="mt-10 text-center text-sm text-muted">불러오는 중...</p>;
+  if (!result) return <Notice>분석 결과가 없어요. (창을 닫으면 보안을 위해 대화가 지워져요)</Notice>;
+
+  const data = buildPairReportData(result);
+  if (!data) return <Notice>990원 상세 리포트는 지금 1:1 대화만 지원해요.</Notice>;
+
+  if (!result.payment) {
+    return (
+      <Notice
+        action={
+          <Link href="/preview" className="mt-4 inline-block font-bold text-brand">
+            미리보기로 돌아가 결제하기
+          </Link>
+        }
+      >
+        <span className="text-3xl" aria-hidden>
+          🔒
+        </span>
+        <br />
+        상세 리포트는 결제 후에 볼 수 있어요.
+      </Notice>
+    );
+  }
+
+  if (result.deep.status === "none") {
+    return (
+      <div className="mt-10 flex flex-col items-center gap-4 text-center">
+        <span className="h-10 w-10 animate-spin rounded-full border-4 border-brand border-t-transparent" aria-hidden />
+        <p className="text-lg font-black">결제가 완료됐어요!</p>
+        <p className="text-sm text-muted">
+          AI가 두 사람의 상세 리포트를 쓰고 있어요.
+          <br />
+          30초~1분 정도 걸려요. 창을 닫지 말아 주세요.
+        </p>
+      </div>
+    );
+  }
+
+  if (result.deep.status === "failed") {
+    return (
+      <Notice
+        action={
+          <button
+            type="button"
+            onClick={() => updateAnalysisResult({ deep: { status: "none" } })}
+            className="mt-4 inline-block rounded-2xl bg-brand px-5 py-3 font-bold text-white"
+          >
+            다시 시도하기
+          </button>
+        }
+      >
+        {result.deep.message}
+        <br />
+        결제는 완료되어 있어요. 다시 시도해도 추가 결제는 없어요.
+      </Notice>
+    );
+  }
+
+  return <ReportContent data={data} free={result.payment.free} />;
+}
+
+function ReportContent({
+  data,
+  free,
+}: {
+  data: NonNullable<ReturnType<typeof buildPairReportData>>;
+  free?: "dev" | "beta";
+}) {
+  const { a, b, sa, sb, report } = data;
+  const personOf = (id: string | null) => (id === a.participantId ? a : id === b.participantId ? b : null);
+
+  return (
+    <div className="flex flex-col gap-5 pt-2">
+      {free && (
+        <div className="rounded-2xl border border-line bg-card px-4 py-2 text-center text-[11px] font-bold text-muted">
+          {free === "beta" ? "🧪 베타 테스트 · 결제 없이 열린 리포트예요" : "개발 모드 · 토스 키가 없어 결제 없이 연 리포트예요"}
+        </div>
+      )}
+
+      {/* 1~2. 표지와 궁합 점수 (미리보기와 같은 화면) */}
+      <ReportCover data={data} />
+      <CompatibilityScore data={data} />
+
+      {/* 3. 대화 습관 비교 — 실제 데이터 */}
+      <Section title="대화 습관 비교" emoji="📊">
+        <div className="mb-3 flex justify-between text-xs font-bold">
+          <span className="truncate">{a.name}</span>
+          <span className="truncate">{b.name}</span>
+        </div>
+        <ul className="flex flex-col gap-3">
+          {HABIT_ROWS.map((row) => {
+            const va = row.value(sa);
+            const vb = row.value(sb);
+            const total = va + vb || 1;
+            return (
+              <li key={row.label}>
+                <div className="flex justify-between text-xs">
+                  <span className="font-bold">
+                    {va}
+                    {row.unit}
+                  </span>
+                  <span className="text-muted">{row.label}</span>
+                  <span className="font-bold">
+                    {vb}
+                    {row.unit}
+                  </span>
+                </div>
+                <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-background">
+                  <div className="h-full bg-brand" style={{ width: `${(va / total) * 100}%` }} />
+                  <div className="h-full bg-kakao" style={{ width: `${(vb / total) * 100}%` }} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-4 text-[11px] text-muted">실제 대화에서 센 숫자예요. 많고 적음이 관계의 우열을 뜻하지는 않아요.</p>
+      </Section>
+
+      {/* 4. 대화 사고방식 */}
+      <Section title="각자의 대화 사고방식" emoji="🧠" sample={data.deepIsSample}>
+        <div className="flex flex-col gap-4">
+          {report.thinkingStyles.map((t) => {
+            const p = personOf(t.participantId)!;
+            return (
+              <article key={t.participantId} className="rounded-2xl bg-background p-4">
+                <div className="flex items-center gap-3">
+                  <CharacterAvatar character={p.character} size="sm" />
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted">{p.name}</p>
+                    <p className="font-black leading-tight">{t.title}</p>
+                  </div>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed">{t.description}</p>
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {t.habits.map((h) => (
+                    <li key={h} className="rounded-full bg-card px-2.5 py-1 text-[11px]">
+                      {h}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs text-muted">
+                  대화에서 중요하게 여기는 것 · <b className="text-foreground">{t.values}</b>
+                </p>
+              </article>
+            );
+          })}
+        </div>
+      </Section>
+
+      {/* 5. 잘 맞는 점 / 엇갈리는 점 */}
+      <Section title="이런 점이 잘 맞아요" emoji="💞" sample={data.deepIsSample}>
+        <ul className="flex flex-col gap-3">
+          {report.goodMatch.map((g) => (
+            <li key={g.title}>
+              <p className="text-sm font-bold">✔ {g.title}</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-muted">{g.detail}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="이럴 때 엇갈리기 쉬워요" emoji="⚡" sample={data.deepIsSample}>
+        <ul className="flex flex-col gap-3">
+          {report.misunderstandings.map((m) => (
+            <li key={m.title}>
+              <p className="text-sm font-bold">! {m.title}</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-muted">{m.detail}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      {/* 6. 사이가 더 좋아지는 대화법 */}
+      <Section title="사이가 더 좋아지는 대화법" emoji="🌱" sample={data.deepIsSample}>
+        <ul className="flex flex-col gap-4">
+          {report.tips.map((tip) => {
+            const p = personOf(tip.to);
+            return (
+              <li key={tip.title} className="rounded-2xl bg-background p-4">
+                <p className="text-[11px] font-bold text-brand">{p ? `${p.name}님에게` : "두 사람 모두에게"}</p>
+                <p className="mt-0.5 font-black">{tip.title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted">{tip.detail}</p>
+                {tip.tryThis && (
+                  <div className="mt-3 flex items-end gap-2">
+                    <span className="shrink-0 text-[11px] text-muted">이렇게 말해 보기</span>
+                    <p className="rounded-2xl rounded-bl-sm bg-kakao px-3 py-2 text-sm">{tip.tryThis}</p>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
+
+      <p className="text-center text-[11px] leading-relaxed text-muted">{report.disclaimer}</p>
+
+      <Link href="/preview" className="text-center text-sm text-muted underline">
+        미리보기로 돌아가기
+      </Link>
+    </div>
+  );
+}
