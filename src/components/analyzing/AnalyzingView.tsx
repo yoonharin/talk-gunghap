@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import RedirectHome from "@/components/common/RedirectHome";
 import { assignCharacters } from "@/core/analysis/character";
 import { assignRoles } from "@/core/analysis/roles";
 import { computeStatistics } from "@/core/analysis/statistics";
@@ -111,20 +112,7 @@ export default function AnalyzingView() {
     })();
   }, [uploaded, selection]);
 
-  if (!uploaded || !selection) {
-    return (
-      <div className="rounded-2xl border border-line bg-card p-6 text-center">
-        <p className="text-sm text-muted">
-          분석할 대화가 없어요.
-          <br />
-          (새로고침하면 보안을 위해 대화가 지워져요)
-        </p>
-        <Link href="/" className="mt-4 inline-block font-bold text-brand">
-          처음부터 다시 올리기
-        </Link>
-      </div>
-    );
-  }
+  if (!uploaded || !selection) return <RedirectHome />;
 
   const finished = status.every((s) => s === "done" || s === "blocked");
 

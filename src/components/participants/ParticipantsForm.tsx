@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import RedirectHome from "@/components/common/RedirectHome";
 import { filterChat } from "@/core/parser/filter";
 import {
   defaultSelection,
@@ -47,20 +47,7 @@ export default function ParticipantsForm() {
   );
   const check = useMemo(() => (chat ? validateSelection(chat, type, selected) : null), [chat, type, selected]);
 
-  if (!uploaded || !chat || !filtered || !check) {
-    return (
-      <div className="rounded-2xl border border-line bg-card p-6 text-center">
-        <p className="text-sm text-muted">
-          올린 대화가 없어요.
-          <br />
-          (새로고침하면 보안을 위해 대화가 지워져요)
-        </p>
-        <Link href="/" className="mt-4 inline-block font-bold text-brand">
-          처음부터 다시 올리기
-        </Link>
-      </div>
-    );
-  }
+  if (!uploaded || !chat || !filtered || !check) return <RedirectHome />;
 
   const label = RELATIONSHIP_LABEL[type];
   const maxCount = Math.max(...chat.participants.map((p) => p.messageCount), 1);

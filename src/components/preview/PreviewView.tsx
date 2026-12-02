@@ -3,6 +3,7 @@
 import Link from "next/link";
 import CharacterAvatar from "@/components/character/CharacterAvatar";
 import { CompatibilityScore, ReportCover } from "@/components/report/ReportParts";
+import RedirectHome from "@/components/common/RedirectHome";
 import PayButton from "@/components/preview/PayButton";
 import { useAnalysisResult } from "@/lib/use-analysis-result";
 import { RELATIONSHIP_LABEL } from "@/lib/relationship";
@@ -21,20 +22,7 @@ export default function PreviewView() {
   const result = useAnalysisResult();
 
   if (result === undefined) return <p className="mt-10 text-center text-sm text-muted">불러오는 중...</p>;
-  if (!result) {
-    return (
-      <div className="mt-4 rounded-2xl border border-line bg-card p-6 text-center">
-        <p className="text-sm text-muted">
-          분석 결과가 없어요.
-          <br />
-          (창을 닫으면 보안을 위해 대화가 지워져요)
-        </p>
-        <Link href="/" className="mt-4 inline-block font-bold text-brand">
-          처음부터 다시 올리기
-        </Link>
-      </div>
-    );
-  }
+  if (!result) return <RedirectHome />;
 
   const label = RELATIONSHIP_LABEL[result.relationshipType];
   const data = buildPairReportData(result);

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import CharacterAvatar from "@/components/character/CharacterAvatar";
+import RedirectHome from "@/components/common/RedirectHome";
 import { CompatibilityScore, ReportCover, Section } from "@/components/report/ReportParts";
 import type { ParticipantStats } from "@/core/analysis/statistics";
 import { requestDeep } from "@/lib/ai-client";
@@ -48,7 +49,7 @@ export default function ReportView() {
   }, [result]);
 
   if (result === undefined) return <p className="mt-10 text-center text-sm text-muted">불러오는 중...</p>;
-  if (!result) return <Notice>분석 결과가 없어요. (창을 닫으면 보안을 위해 대화가 지워져요)</Notice>;
+  if (!result) return <RedirectHome />;
 
   const data = buildPairReportData(result);
   if (!data) return <Notice>990원 상세 리포트는 지금 1:1 대화만 지원해요.</Notice>;
