@@ -56,3 +56,37 @@ body {
   font-family: var(--font-sans);
   word-break: keep-all;
 }
+
+/* ── PDF 저장(인쇄)용 ── */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  /* 배경색·막대그래프 색이 빠지지 않게 */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  html,
+  body {
+    background: var(--background) !important;
+  }
+  /* 그림자·애니메이션은 인쇄에서 뺀다 */
+  * {
+    box-shadow: none !important;
+    animation: none !important;
+  }
+  /* 카드·섹션이 페이지 중간에서 잘리지 않게 */
+  section,
+  article,
+  li {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  /* 화면은 휴대폰 폭이지만 PDF는 종이 폭을 넉넉히 쓴다 */
+  .print-wide {
+    max-width: 640px !important;
+  }
+}

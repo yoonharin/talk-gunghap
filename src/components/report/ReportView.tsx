@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import CharacterAvatar from "@/components/character/CharacterAvatar";
 import RedirectHome from "@/components/common/RedirectHome";
+import SavePdfButton from "@/components/report/SavePdfButton";
 import { CompatibilityScore, ReportCover, Section } from "@/components/report/ReportParts";
 import type { ParticipantStats } from "@/core/analysis/statistics";
 import { requestDeep } from "@/lib/ai-client";
@@ -118,11 +119,18 @@ function ReportContent({
 }) {
   const { a, b, sa, sb, report } = data;
   const personOf = (id: string | null) => (id === a.participantId ? a : id === b.participantId ? b : null);
+  const today = new Date();
+  const ymd = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}${String(today.getDate()).padStart(2, "0")}`;
+  // 파일 이름에 쓸 수 없는 글자는 뺀다
+  const safe = (s: string) => s.replace(/[\\/:*?"<>|]/g, "").slice(0, 20) || "이름";
+  const pdfName = `톡궁합_리포트_${safe(a.name)}_${safe(b.name)}_${ymd}`;
 
   return (
     <div className="flex flex-col gap-5 pt-2">
+      <SavePdfButton fileName={pdfName} />
+
       {free && (
-        <div className="rounded-2xl border border-line bg-card px-4 py-2 text-center text-[11px] font-bold text-muted">
+        <div className="rounded-2xl border border-line bg-card px-4 py-2 text-center text-[11px] font-bold text-muted print:hidden">
           {free === "beta" ? "🧪 베타 테스트 · 결제 없이 열린 리포트예요" : "개발 모드 · 토스 키가 없어 결제 없이 연 리포트예요"}
         </div>
       )}
@@ -244,7 +252,14 @@ function ReportContent({
 
       <p className="text-center text-[11px] leading-relaxed text-muted">{report.disclaimer}</p>
 
-      <Link href="/preview" className="text-center text-sm text-muted underline">
+      {/* PDF 에만 보이는 출처·날짜 */}
+      <p className="hidden text-center text-[10px] text-muted print:block">
+        톡궁합 · {today.getFullYear()}.{today.getMonth() + 1}.{today.getDate()} 생성
+      </p>
+
+      <SavePdfButton fileName={pdfName} />
+
+      <Link href="/preview" className="text-center text-sm text-muted underline print:hidden">
         미리보기로 돌아가기
       </Link>
     </div>
