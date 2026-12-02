@@ -13,7 +13,7 @@ import { sha256Hex, verifyReceipt } from "@/core/payment/tokens";
 import { apiError, guardJsonRequest } from "@/lib/api-guard";
 import { TokenConfigError } from "@/lib/signed-token";
 
-export const maxDuration = 120;
+export const maxDuration = 60; // Vercel Hobby 요금제 한도에 맞춤 (AI 분석은 보통 10~25초)
 
 export async function POST(req: Request) {
   const guard = await guardJsonRequest(req, { bucket: "deep", limit: 5, windowMs: 60_000, maxBytes: MAX_INPUT_CHARS + 3000 });

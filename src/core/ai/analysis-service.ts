@@ -71,7 +71,9 @@ async function run<S extends typeof AiPreviewSchema | typeof AiDeepSchema, R>(
 ): Promise<{ result: R; meta: AiRunMeta }> {
   if (!isAiConfigured()) throw new AiNotConfiguredError();
 
-  const client = new Anthropic(); // ANTHROPIC_API_KEY 를 환경변수에서 읽는다
+  // ANTHROPIC_API_KEY 를 환경변수에서 읽는다.
+  // 서버 함수 제한(60초) 안에 오류 응답까지 돌려줄 수 있게 요청 시간을 짧게 잡는다.
+  const client = new Anthropic({ timeout: 50_000, maxRetries: 1 });
   const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
   const userPrompt = buildUserPrompt(input, mode);
 
