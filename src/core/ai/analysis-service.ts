@@ -58,8 +58,9 @@ export function isAiConfigured(): boolean {
   return !!process.env.ANTHROPIC_API_KEY;
 }
 
-function effortFromEnv(): Effort {
-  const e = process.env.ANTHROPIC_EFFORT;
+function effortFromEnv(mode: AnalysisMode): Effort {
+  // 심층 리포트는 응답이 길어서(약 1만 토큰) medium 이면 서버 제한(60초)을 넘기기 쉽다 → 기본 low
+  const e = mode === "deep" ? (process.env.ANTHROPIC_DEEP_EFFORT ?? "low") : process.env.ANTHROPIC_EFFORT;
   return e === "low" || e === "high" ? e : "medium";
 }
 
@@ -88,7 +89,7 @@ async function run<S extends typeof AiPreviewSchema | typeof AiDeepSchema, R>(
         model,
         max_tokens: 16000, // 생각(thinking) 토큰 포함. 부족하면 결과가 잘린다
         system: SYSTEM_PROMPT,
-        output_config: { effort: effortFromEnv(), format: zodOutputFormat(schema) },
+        output_config: { effort: effortFromEnv(mode), format: zodOutputFormat(schema) },
         messages: [{ role: "user", content: userPrompt }],
       });
     } catch (e) {

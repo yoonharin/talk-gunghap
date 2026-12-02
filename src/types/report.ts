@@ -18,6 +18,10 @@ export interface ThinkingStyle {
   attachmentStyle?: AttachmentStyle;
   /** 그렇게 본 이유 2~3문장 */
   attachmentReason?: string;
+  /** 대화 습관으로 본 MBTI (재미용 해석, 검사 결과 아님) */
+  mbti?: Mbti;
+  /** 그렇게 본 이유 2~3문장 */
+  mbtiReason?: string;
   /** 서운하거나 엇갈릴 때 보이는 대화 패턴 1~2문장 */
   whenUpset?: string;
   /** 사고방식이 드러나는 실제 대화 장면 (최대 3개) */
@@ -44,6 +48,12 @@ export interface ThinkingExample {
 
 export const ATTACHMENT_STYLES = ["안정형", "불안형", "회피형", "불안·회피 혼합형"] as const;
 export type AttachmentStyle = (typeof ATTACHMENT_STYLES)[number];
+
+export const MBTI_TYPES = [
+  "ISTJ", "ISFJ", "INFJ", "INTJ", "ISTP", "ISFP", "INFP", "INTP",
+  "ESTP", "ESFP", "ENFP", "ENTP", "ESTJ", "ESFJ", "ENFJ", "ENTJ",
+] as const;
+export type Mbti = (typeof MBTI_TYPES)[number];
 
 export interface ChemistryPoint {
   title: string;

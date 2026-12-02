@@ -5,7 +5,7 @@
  */
 
 import { z } from "zod";
-import { ATTACHMENT_STYLES, type DeepReport } from "@/types/report";
+import { ATTACHMENT_STYLES, MBTI_TYPES, type DeepReport } from "@/types/report";
 
 // ── 요청 (브라우저 → 서버) ──
 const speaker = z.enum(["A", "B"]);
@@ -72,6 +72,12 @@ export const AiDeepSchema = z.object({
           .enum(ATTACHMENT_STYLES)
           .describe("대화 습관으로 본 애착 성향 (재미용 해석): 안정형 / 불안형 / 회피형 / 불안·회피 혼합형"),
         attachmentReason: z.string().describe("그 애착 성향으로 본 이유 2~3문장. 대화에서 보인 행동 근거로 설명"),
+        mbti: z
+          .enum(MBTI_TYPES)
+          .describe("대화 습관으로 본 MBTI (재미용 해석). E/I·S/N·T/F·J/P 네 축을 대화 행동으로 판단"),
+        mbtiReason: z
+          .string()
+          .describe("그 MBTI로 본 이유 2~3문장. 네 축 중 눈에 띄는 축을 대화에서 보인 행동 근거로 설명"),
         whenUpset: z.string().describe("서운하거나 대화가 엇갈릴 때 보이는 대화 패턴 1~2문장"),
         examples: z
           .array(
@@ -155,6 +161,8 @@ export function normalizeDeep(r: AiDeep, disclaimer: string, lineCount = Number.
       values: clip(s!.values, 60),
       attachmentStyle: s!.attachmentStyle,
       attachmentReason: clip(s!.attachmentReason, 300),
+      mbti: s!.mbti,
+      mbtiReason: clip(s!.mbtiReason, 300),
       whenUpset: clip(s!.whenUpset, 200),
       // 없는 줄 번호(지어낸 대화)는 버린다
       examples: (s!.examples ?? [])

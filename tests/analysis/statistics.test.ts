@@ -39,3 +39,19 @@ describe("기본 대화 통계", () => {
     expect(of("서연").lateNightCount + of("민준").lateNightCount).toBe(7);
   });
 });
+
+describe("가장 많이 한 메시지 TOP 5", () => {
+  it("짧은 말만 세고, ㅋ 길이 차이는 묶고, 두 번 이상만 남긴다", async () => {
+    const { normalizeForTop } = await import("@/core/analysis/statistics");
+    expect(normalizeForTop("ㅋㅋㅋㅋㅋㅋ")).toBe("ㅋㅋㅋ");
+    expect(normalizeForTop("ㅋㅋㅋ")).toBe("ㅋㅋㅋ");
+    expect(normalizeForTop("이건 열다섯 글자를 훌쩍 넘는 아주 긴 메시지예요")).toBeNull();
+    const stats = computeStatistics(chat);
+    for (const p of stats.participants) {
+      expect(p.topMessages!.length).toBeLessThanOrEqual(5);
+      for (const m of p.topMessages!) expect(m.count).toBeGreaterThanOrEqual(2);
+      const counts = p.topMessages!.map((m) => m.count);
+      expect(counts).toEqual([...counts].sort((x, y) => y - x));
+    }
+  });
+});
