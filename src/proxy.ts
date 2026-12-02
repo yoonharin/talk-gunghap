@@ -33,6 +33,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // 정적 파일(빌드 결과·이미지·아이콘)은 검사하지 않는다
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|characters/).*)"],
+  // 정적 파일(빌드 결과·이미지·아이콘)과 링크 미리보기 이미지는 검사하지 않는다
+  // (카카오톡 등 미리보기 수집기는 초대 코드가 없으므로)
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|characters/|opengraph-image|twitter-image).*)"],
 };
