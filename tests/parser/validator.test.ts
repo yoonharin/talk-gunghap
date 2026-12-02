@@ -21,7 +21,7 @@ describe("업로드 파일 검사", () => {
   });
   it("빈 파일 / 용량 초과 / 확장자", () => {
     expect(validateUploadFile({ name: "a.txt", size: 0 }).errors[0].code).toBe("FILE_EMPTY");
-    expect(validateUploadFile({ name: "a.csv", size: 10 }).errors[0].code).toBe("FILE_NOT_TXT");
+    expect(validateUploadFile({ name: "a.pdf", size: 10 }).errors[0].code).toBe("FILE_NOT_TXT");
   });
   it("무료 20MB · 유료 50MB", () => {
     const mb = 1024 * 1024;
@@ -33,7 +33,7 @@ describe("업로드 파일 검사", () => {
     expect(validateUploadFile({ name: "a.txt", size: MAX_FILE_BYTES.paid + 1 }).errors[0].code).toBe("FILE_TOO_LARGE");
   });
   it("확장자·형식", () => {
-    expect(validateUploadFile({ name: "a.csv", size: 10 }).errors[0].code).toBe("FILE_NOT_TXT");
+    expect(validateUploadFile({ name: "a.pdf", size: 10 }).errors[0].code).toBe("FILE_NOT_TXT");
     expect(validateUploadFile({ name: "a.txt", size: 10, type: "application/pdf" }).ok).toBe(false);
   });
 });

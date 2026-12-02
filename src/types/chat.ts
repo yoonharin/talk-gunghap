@@ -32,7 +32,7 @@ export interface ChatParticipant {
 }
 
 /** 내보내기 파일이 만들어진 환경 */
-export type ExportFormat = "pc" | "mobile" | "unknown";
+export type ExportFormat = "pc" | "mobile" | "csv" | "unknown";
 
 export interface ParsedChat {
   participants: ChatParticipant[];
@@ -46,6 +46,8 @@ export interface ParsedChat {
   format: ExportFormat;
   /** 형식을 해석하지 못해 이전 메시지에 붙이지도 못한 줄 수 */
   unparsedLineCount: number;
+  /** 붙여 넣은 대화 속 이름으로 보고 참여자에서 뺀 이름 수 */
+  ignoredSenderCount?: number;
 }
 
 export type RelationshipType = "couple" | "friend_1on1" | "family_1on1" | "friend_group";

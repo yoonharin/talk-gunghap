@@ -1,4 +1,5 @@
 import Link from "next/link";
+import InAppBrowserNotice from "@/components/common/InAppBrowserNotice";
 import RelationshipPicker from "@/components/home/RelationshipPicker";
 
 const STEPS = [
@@ -65,6 +66,10 @@ export default function Home() {
           재미있게 분석해 드려요.
         </p>
       </section>
+
+      <div className="mt-6 empty:hidden">
+        <InAppBrowserNotice />
+      </div>
 
       <div className="mt-8">
         <ExampleCard />

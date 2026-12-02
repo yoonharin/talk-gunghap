@@ -91,8 +91,81 @@ interface Draft {
   system: boolean;
 }
 
+/** CSV 첫 줄: Date,User,Message (Mac 카카오톡 내보내기) */
+const CSV_HEADER = /^\s*"?Date"?\s*,\s*"?User"?\s*,\s*"?Message"?\s*$/i;
+/** CSV 날짜: "2024-05-01 15:15:00" 또는 "2024. 5. 1. 오후 3:15" 형태 */
+const CSV_DATE_ISO = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})/;
+const CSV_DATE_KO = new RegExp(`^(\\d{4})(?:\\.|년)\\s?(\\d{1,2})(?:\\.|월)\\s?(\\d{1,2})(?:\\.|일)\\s${AMPM}`);
+
+/** 따옴표("")·줄바꿈이 들어간 칸까지 처리하는 CSV 행 분리 */
+export function parseCsvRows(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else quoted = false;
+      } else cell += ch;
+      continue;
+    }
+    if (ch === '"') quoted = true;
+    else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else cell += ch;
+  }
+  if (cell !== "" || row.length) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function csvTimestamp(raw: string): string | null {
+  const v = raw.trim();
+  let m = CSV_DATE_ISO.exec(v);
+  if (m) return toTimestamp(toDate(m[1], m[2], m[3]), undefined, m[4], m[5]);
+  m = CSV_DATE_KO.exec(v);
+  if (m) return toTimestamp(toDate(m[1], m[2], m[3]), m[4], m[5], m[6]);
+  return null;
+}
+
+function parseKakaoCsv(text: string): ParsedChat {
+  const rows = parseCsvRows(text).filter((r) => r.some((c) => c.trim() !== ""));
+  const drafts: Draft[] = [];
+  let unparsed = 0;
+  for (const r of rows.slice(1)) {
+    if (r.length < 3) {
+      unparsed++;
+      continue;
+    }
+    const [date, user, ...rest] = r;
+    const message = rest.join(",");
+    const sender = user.trim();
+    const system = !sender || isSystemLine(message);
+    drafts.push({ timestamp: csvTimestamp(date), sender: system ? "" : sender, lines: [message], system });
+  }
+  return buildParsedChat(drafts, null, drafts.length ? "csv" : "unknown", unparsed);
+}
+
 export function parseKakaoChat(text: string): ParsedChat {
-  const lines = text.replace(/^﻿/, "").split(/\r\n|\r|\n/);
+  const cleaned = text.replace(/^﻿/, "");
+  const firstLine = cleaned.split(/\r\n|\r|\n/).find((l) => l.trim() !== "") ?? "";
+  if (CSV_HEADER.test(firstLine)) return parseKakaoCsv(cleaned);
+
+  const lines = cleaned.split(/\r\n|\r|\n/);
 
   const drafts: Draft[] = [];
   let currentDate: string | null = null;
@@ -183,6 +256,40 @@ export function parseKakaoChat(text: string): ParsedChat {
   const format: ExportFormat =
     pcHits === 0 && mobileHits === 0 ? "unknown" : pcHits >= mobileHits ? "pc" : "mobile";
 
+  return buildParsedChat(drafts, roomTitle, format, unparsedLineCount);
+}
+
+/** 가장 많이 말한 사람의 이 비율 이하로만 말한 이름은 "붙여 넣은 대화 속 이름"으로 본다 */
+export const GHOST_SENDER_RATIO = 0.001;
+
+/**
+ * 대화 중에 다른 카톡 대화를 복사해 붙여 넣으면, 그 안의 "[이름] [오후 3:15] 내용" 줄이
+ * 진짜 메시지와 똑같이 보여 가짜 참여자가 생긴다.
+ * 최다 발화자에 비해 극히 적게 말한 이름은 참여자에서 빼고, 그 줄도 버린다.
+ * (다른 대화방 사람의 이름·말이라 AI 분석 발췌에 섞이지 않게 한다 — 개인정보 최소화)
+ * 대화가 적으면 기준값이 1보다 작아져 아무도 빠지지 않는다. 최소 2명은 항상 남긴다.
+ */
+function mergeGhostSenders(drafts: Draft[]): { drafts: Draft[]; ghosts: string[] } {
+  const counts = new Map<string, number>();
+  for (const d of drafts) if (!d.system) counts.set(d.sender, (counts.get(d.sender) ?? 0) + 1);
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  if (ranked.length <= 2) return { drafts, ghosts: [] };
+
+  const threshold = ranked[0][1] * GHOST_SENDER_RATIO;
+  const ghosts = new Set(ranked.slice(2).filter(([, n]) => n <= threshold).map(([name]) => name));
+  if (ghosts.size === 0) return { drafts, ghosts: [] };
+
+  const out = drafts.filter((d) => d.system || !ghosts.has(d.sender));
+  return { drafts: out, ghosts: [...ghosts] };
+}
+
+function buildParsedChat(
+  rawDrafts: Draft[],
+  roomTitle: string | null,
+  format: ExportFormat,
+  unparsedLineCount: number,
+): ParsedChat {
+  const { drafts, ghosts } = mergeGhostSenders(rawDrafts);
   const messages: ChatMessage[] = drafts.map((d, i) => {
     // 연속 줄 끝의 빈 줄(메시지 사이 공백)은 제거
     const content = d.lines.join("\n").replace(/\s+$/, "");
@@ -224,5 +331,6 @@ export function parseKakaoChat(text: string): ParsedChat {
     roomTitle,
     format,
     unparsedLineCount,
+    ignoredSenderCount: ghosts.length,
   };
 }

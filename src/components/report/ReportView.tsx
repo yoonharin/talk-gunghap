@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import CharacterAvatar from "@/components/character/CharacterAvatar";
+import InAppBrowserNotice from "@/components/common/InAppBrowserNotice";
 import RedirectHome from "@/components/common/RedirectHome";
 import SavePdfButton from "@/components/report/SavePdfButton";
 import { CompatibilityScore, ReportCover, Section } from "@/components/report/ReportParts";
@@ -127,6 +128,7 @@ function ReportContent({
 
   return (
     <div className="flex flex-col gap-5 pt-2">
+      <InAppBrowserNotice />
       <SavePdfButton fileName={pdfName} />
 
       {free && (

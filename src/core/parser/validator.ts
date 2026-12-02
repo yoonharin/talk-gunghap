@@ -42,6 +42,16 @@ function result(errors: ValidationIssue[], warnings: ValidationIssue[] = []): Va
   return { ok: errors.length === 0, errors, warnings };
 }
 
+const ALLOWED_MIME = new Set([
+  "text/plain",
+  "text/csv",
+  "application/csv",
+  "application/vnd.ms-excel", // 일부 Windows 에서 csv 를 이렇게 표시
+  "application/zip",
+  "application/x-zip-compressed",
+  "application/octet-stream", // 일부 휴대폰 파일 앱
+]);
+
 export function validateUploadFile(
   file: { name: string; size: number; type?: string },
   tier: UploadTier = "free",
@@ -58,12 +68,13 @@ export function validateUploadFile(
       message: "무료 분석은 20MB까지예요. 20MB~50MB 파일은 유료 분석에서 올릴 수 있어요.",
     });
   }
-  const isTxtName = /\.txt$/i.test(file.name);
-  const isTxtMime = !file.type || file.type === "text/plain";
-  if (!isTxtName || !isTxtMime) {
+  // TXT·CSV·ZIP 허용 (iOS 내보내기는 압축 파일로 나오기도 하고, Mac 은 CSV 로 나온다)
+  const okName = /\.(txt|csv|zip)$/i.test(file.name);
+  const okMime = !file.type || ALLOWED_MIME.has(file.type);
+  if (!okName || !okMime) {
     errors.push({
       code: "FILE_NOT_TXT",
-      message: "카카오톡 대화 내보내기 기능으로 저장한 TXT 파일을 업로드해 주세요.",
+      message: "카카오톡 '대화 내보내기'로 저장한 TXT·ZIP·CSV 파일을 올려 주세요.",
     });
   }
   return result(errors);

@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { decodeChatFile, EncodingError } from "@/core/parser/encoding";
+import { EncodingError } from "@/core/parser/encoding";
+import { ChatFileError, extractChatText } from "@/core/parser/file-reader";
 import { parseKakaoChat } from "@/core/parser/kakao-parser";
 import { validateParsedChat, validateUploadFile } from "@/core/parser/validator";
+import InAppBrowserNotice from "@/components/common/InAppBrowserNotice";
+import ExportGuide from "@/components/upload/ExportGuide";
 import { setUploadedChat } from "@/lib/chat-store";
 import { RELATIONSHIP_LABEL, toRelationshipType } from "@/lib/relationship";
 import type { ParsedChat } from "@/types/chat";
@@ -39,7 +42,8 @@ export default function UploadForm() {
     setState({ kind: "reading", fileName: file.name });
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const chat = parseKakaoChat(decodeChatFile(bytes).text);
+      // ZIP 이면 브라우저 안에서 풀어 대화 파일만 꺼낸다 (서버로 보내지 않음)
+      const chat = parseKakaoChat(extractChatText(bytes, file.name).text);
       const result = validateParsedChat(chat);
       if (!result.ok) {
         setState({ kind: "error", fileName: file.name, messages: result.errors.map((e) => e.message) });
@@ -49,7 +53,10 @@ export default function UploadForm() {
       // 요약과 다음 버튼이 스크롤 없이 보이도록 맨 위로
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
-      const msg = e instanceof EncodingError ? e.message : "파일을 읽는 중 문제가 생겼어요. 다시 시도해 주세요.";
+      const msg =
+        e instanceof EncodingError || e instanceof ChatFileError
+          ? e.message
+          : "파일을 읽는 중 문제가 생겼어요. 다시 시도해 주세요.";
       setState({ kind: "error", fileName: file.name, messages: [msg] });
     }
   }
@@ -98,10 +105,12 @@ export default function UploadForm() {
             올려 주세요
           </h1>
           <p className="mt-2 text-sm text-muted">
-            카카오톡 대화 내보내기 기능으로 저장한 TXT 파일을 업로드해 주세요.
+            카카오톡 &lsquo;대화 내보내기&rsquo;로 저장한 파일을 올려 주세요. 아래에 기기별 방법이 있어요.
           </p>
         </div>
       )}
+
+      {state.kind !== "done" && <InAppBrowserNotice />}
 
       {state.kind === "done" && (
         <div className="rounded-2xl border border-line bg-card p-5">
@@ -134,6 +143,11 @@ export default function UploadForm() {
               </dd>
             </div>
           </dl>
+          {!!state.chat.ignoredSenderCount && (
+            <p className="mt-3 text-[11px] leading-relaxed text-muted">
+              대화 중에 붙여 넣은 다른 대화 속 이름 {state.chat.ignoredSenderCount}개는 참여자에서 뺐어요.
+            </p>
+          )}
           <button
             type="button"
             onClick={goNext}
@@ -167,15 +181,15 @@ export default function UploadForm() {
           📄
         </span>
         <span className="font-bold">
-          {state.kind === "reading" ? "대화를 읽고 있어요..." : "TXT 파일 선택하기"}
+          {state.kind === "reading" ? "대화를 읽고 있어요..." : "대화 파일 선택하기"}
         </span>
-        <span className="text-xs text-muted">또는 여기로 끌어다 놓기 · 최대 50MB</span>
+        <span className="text-xs text-muted">TXT · ZIP · CSV · 또는 여기로 끌어다 놓기 · 최대 50MB</span>
       </button>
       )}
       <input
         ref={inputRef}
         type="file"
-        accept=".txt,text/plain"
+        accept=".txt,.zip,.csv,text/plain,text/csv,application/zip,application/x-zip-compressed"
         className="hidden"
         onChange={(e) => {
           const f = e.target.files?.[0];
@@ -198,19 +212,7 @@ export default function UploadForm() {
         </div>
       )}
 
-      <details className="rounded-2xl border border-line bg-card p-4">
-        <summary className="cursor-pointer text-sm font-bold">카톡 대화는 어떻게 내보내나요?</summary>
-        <div className="mt-3 flex flex-col gap-3 text-sm text-muted">
-          <div>
-            <p className="font-bold text-foreground">📱 모바일</p>
-            <p>대화방 오른쪽 위 ☰ → 설정(⚙️) → 대화 내보내기 → 텍스트만 보내기</p>
-          </div>
-          <div>
-            <p className="font-bold text-foreground">💻 PC</p>
-            <p>대화방 오른쪽 위 ☰ → 대화 내용 → 대화 내보내기 → TXT로 저장</p>
-          </div>
-        </div>
-      </details>
+      {state.kind !== "done" && <ExportGuide />}
 
       <p className="text-center text-[11px] leading-relaxed text-muted">
         <span aria-hidden>🔒</span> 파일은 이 화면에서 바로 읽어요. AI 분석용 전송은 다음 단계에서 동의를 받은 뒤에만
