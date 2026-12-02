@@ -199,10 +199,32 @@ function ReportContent({
                 <p className="mt-3 text-xs text-muted">
                   대화에서 중요하게 여기는 것 · <b className="text-foreground">{t.values}</b>
                 </p>
+
+                {t.attachmentStyle && (
+                  <div className="mt-4 rounded-xl border border-line bg-card p-3">
+                    <p className="flex items-center gap-2 text-xs text-muted">
+                      대화로 본 애착 성향
+                      <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-sm font-black text-brand-strong">
+                        {t.attachmentStyle}
+                      </span>
+                    </p>
+                    {t.attachmentReason && <p className="mt-2 text-sm leading-relaxed">{t.attachmentReason}</p>}
+                  </div>
+                )}
+
+                {t.whenUpset && (
+                  <p className="mt-3 text-sm leading-relaxed">
+                    <b className="text-brand-strong">서운할 때는</b> {t.whenUpset}
+                  </p>
+                )}
               </article>
             );
           })}
         </div>
+        <p className="mt-4 text-[11px] leading-relaxed text-muted">
+          애착 성향은 대화 습관(먼저 연락하는 빈도, 답장 길이, 감정 표현 방식 등)으로 본 재미용 해석이에요. 심리 검사나
+          진단이 아니에요.
+        </p>
       </Section>
 
       {/* 5. 잘 맞는 점 / 엇갈리는 점 */}

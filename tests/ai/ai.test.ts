@@ -80,8 +80,26 @@ const goodReport: AiReport = {
   nickname: "질문 폭격기와 리액션 장인",
   overview: "{A}님이 묻고 {B}님이 웃어요.",
   thinkingStyles: [
-    { who: "B", title: "공감형", description: "설명", habits: ["a", "b", "c", "d"], values: "즐거움" },
-    { who: "A", title: "탐색형", description: "설명", habits: ["a", "b", "c"], values: "계획" },
+    {
+      who: "B",
+      title: "공감형",
+      description: "설명",
+      habits: ["a", "b", "c", "d", "e"],
+      values: "즐거움",
+      attachmentStyle: "안정형",
+      attachmentReason: "이유",
+      whenUpset: "패턴",
+    },
+    {
+      who: "A",
+      title: "탐색형",
+      description: "설명",
+      habits: ["a", "b", "c"],
+      values: "계획",
+      attachmentStyle: "불안형",
+      attachmentReason: "이유",
+      whenUpset: "패턴",
+    },
   ],
   goodMatch: [{ title: "핑퐁", detail: "{A}와 {B}" }],
   misunderstandings: [{ title: "짧은 답", detail: "상세" }],
@@ -96,7 +114,8 @@ describe("AI 응답 검사·정리", () => {
   it("A/B 순서로 정리하고 습관은 3개까지", () => {
     const r = normalizeAiReport(goodReport, "면책");
     expect(r.thinkingStyles.map((t) => t.participantId)).toEqual(["A", "B"]);
-    expect(r.thinkingStyles[1].habits).toHaveLength(3);
+    expect(r.thinkingStyles[1].habits).toHaveLength(4);
+    expect(r.thinkingStyles[0].attachmentStyle).toBe("불안형");
     expect(r.tips[1].to).toBeNull();
     expect(r.tips[1].tryThis).toBeUndefined();
   });

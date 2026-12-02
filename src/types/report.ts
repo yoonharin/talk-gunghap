@@ -8,13 +8,22 @@ export interface ThinkingStyle {
   participantId: string;
   /** 예: "결론부터 말하는 해결형" */
   title: string;
-  /** 2~3문장 설명 */
+  /** 4~6문장 자세한 설명 */
   description: string;
-  /** 대화에서 관찰된 습관 3개 */
+  /** 대화에서 관찰된 습관 4개 */
   habits: string[];
   /** 이 사람이 대화에서 중요하게 여기는 것 */
   values: string;
+  /** 대화 습관으로 본 애착 성향 (재미용 해석, 심리 진단 아님) */
+  attachmentStyle?: AttachmentStyle;
+  /** 그렇게 본 이유 2~3문장 */
+  attachmentReason?: string;
+  /** 서운하거나 엇갈릴 때 보이는 대화 패턴 1~2문장 */
+  whenUpset?: string;
 }
+
+export const ATTACHMENT_STYLES = ["안정형", "불안형", "회피형", "불안·회피 혼합형"] as const;
+export type AttachmentStyle = (typeof ATTACHMENT_STYLES)[number];
 
 export interface ChemistryPoint {
   title: string;

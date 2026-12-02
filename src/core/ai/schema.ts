@@ -5,7 +5,7 @@
  */
 
 import { z } from "zod";
-import type { DeepReport } from "@/types/report";
+import { ATTACHMENT_STYLES, type DeepReport } from "@/types/report";
 
 // ── 요청 (브라우저 → 서버) ──
 const speaker = z.enum(["A", "B"]);
@@ -61,9 +61,18 @@ export const AiDeepSchema = z.object({
       z.object({
         who: speaker,
         title: z.string().describe("대화 사고방식 유형 이름. 예: 결론부터 말하는 해결형"),
-        description: z.string().describe("2~3문장 설명"),
-        habits: z.array(z.string()).describe("대화에서 관찰된 습관 정확히 3개, 각 20자 안팎"),
+        description: z
+          .string()
+          .describe(
+            "4~6문장의 자세한 설명: 대화를 시작·이어가는 방식, 관심과 감정을 표현하는 방식, 상대 말에 반응하는 방식, 대화에서 보이는 생각의 흐름",
+          ),
+        habits: z.array(z.string()).describe("대화에서 관찰된 습관 정확히 4개, 각 25자 안팎"),
         values: z.string().describe("이 사람이 대화에서 중요하게 여기는 것, 한 구절"),
+        attachmentStyle: z
+          .enum(ATTACHMENT_STYLES)
+          .describe("대화 습관으로 본 애착 성향 (재미용 해석): 안정형 / 불안형 / 회피형 / 불안·회피 혼합형"),
+        attachmentReason: z.string().describe("그 애착 성향으로 본 이유 2~3문장. 대화에서 보인 행동 근거로 설명"),
+        whenUpset: z.string().describe("서운하거나 대화가 엇갈릴 때 보이는 대화 패턴 1~2문장"),
       }),
     )
     .describe("A와 B 각각 1개씩, 총 2개"),
@@ -127,9 +136,12 @@ export function normalizeDeep(r: AiDeep, disclaimer: string): DeepPart {
     thinkingStyles: styles.map((s) => ({
       participantId: s!.who,
       title: clip(s!.title, 30),
-      description: clip(s!.description, 300),
-      habits: s!.habits.slice(0, 3).map((h) => clip(h, 40)),
+      description: clip(s!.description, 700),
+      habits: s!.habits.slice(0, 4).map((h) => clip(h, 45)),
       values: clip(s!.values, 60),
+      attachmentStyle: s!.attachmentStyle,
+      attachmentReason: clip(s!.attachmentReason, 300),
+      whenUpset: clip(s!.whenUpset, 200),
     })),
     goodMatch: r.goodMatch.slice(0, 3).map((g) => ({ title: clip(g.title, 40), detail: clip(g.detail, 250) })),
     misunderstandings: r.misunderstandings
