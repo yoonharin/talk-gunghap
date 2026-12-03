@@ -288,7 +288,7 @@ const TEASERS = [
 
 /**
  * @param opts.tone   가족이면 등급·한 줄 풀이를 가족용 표현으로 바꾼다 (점수는 같다)
- * @param opts.names  한 줄 풀이에 쓸 이름 (기본: 동물 이름). 가족이면 "K-장녀" 같은 역할 이름
+ * @param opts.names  한 줄 풀이에 쓸 이름 (기본: 동물 이름). 가족이면 "집안 총무" 같은 역할 이름
  */
 export function computePairCompatibility(
   x: Character,

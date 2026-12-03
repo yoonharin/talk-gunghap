@@ -7,7 +7,7 @@ import type { RelationshipType } from "@/types/chat";
 const OPTIONS: { type: RelationshipType; emoji: string; title: string; desc: string }[] = [
   { type: "couple", emoji: "💕", title: "연인 / 썸", desc: "누가 더 표현할까?" },
   { type: "friend_1on1", emoji: "🤝", title: "친구 1:1", desc: "우리 우정 궁합은?" },
-  { type: "family_1on1", emoji: "🏠", title: "가족 1:1", desc: "나는 K-장녀? 프로 걱정러?" },
+  { type: "family_1on1", emoji: "🏠", title: "가족 1:1", desc: "나는 집안 총무? 프로 걱정러?" },
   { type: "friend_group", emoji: "🎉", title: "친구 단체방", desc: "단톡방 속 내 역할은?" },
 ];
 

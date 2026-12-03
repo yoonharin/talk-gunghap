@@ -30,12 +30,12 @@ function person(id: string, name: string, over: Partial<ParticipantStats> = {}):
 }
 
 describe("가족 역할", () => {
-  it("15종이고 K-장녀가 있다", () => {
+  it("15종이고 집안 총무가 있다", () => {
     expect(Object.keys(FAMILY_ROLES)).toHaveLength(15);
-    expect(Object.values(FAMILY_ROLES).map((r) => r.name)).toContain("K-장녀");
+    expect(Object.values(FAMILY_ROLES).map((r) => r.name)).toContain("집안 총무");
   });
 
-  it("먼저 챙기고 질문이 많으면 K-장녀, 웃음이 많으면 막내 온 탑", () => {
+  it("먼저 챙기고 질문이 많으면 집안 총무, 웃음이 많으면 분위기 메이커", () => {
     const r = assignFamilyRoles([
       person("p0", "딸", { conversationStarts: 12, questionCount: 25, avgTextLength: 18, laughCount: 5 }),
       person("p1", "엄마", { laughCount: 60, emoticonCount: 5 }),
@@ -60,10 +60,10 @@ describe("가족 궁합 표현", () => {
   it("점수는 같고 등급·한 줄 풀이만 가족용으로 바뀐다", () => {
     const { puppy, cat } = CHARACTERS;
     const normal = computePairCompatibility(puppy, cat);
-    const family = computePairCompatibility(puppy, cat, { tone: "family", names: ["K-장녀", "츤데레 식구"] });
+    const family = computePairCompatibility(puppy, cat, { tone: "family", names: ["집안 총무", "츤데레 식구"] });
     expect(family.score).toBe(normal.score);
     expect(["찐 가족 케미", "든든한 한 팀", "알고 보면 닮은꼴", "티격태격 식구", "츤데레 가족"]).toContain(family.grade);
-    expect(family.headline).toMatch(/^K-장녀와 츤데레 식구, /);
+    expect(family.headline).toMatch(/^집안 총무와 츤데레 식구, /);
   });
 
   it("모든 동물 조합에 가족 등급이 붙는다", () => {
@@ -80,5 +80,13 @@ describe("가족 1:1 참여자 선택", () => {
     const chat = parseKakaoChat(lines.join("\n"));
     expect(validateSelection(chat, "family_1on1", ["p0", "p1"]).ok).toBe(true);
     expect(validateSelection(chat, "family_1on1", ["p0", "p1", "p2"]).ok).toBe(false);
+  });
+});
+
+describe("가족 역할 이름", () => {
+  it("출생 순서·성별·부모 자식을 뜻하는 말을 쓰지 않는다", () => {
+    for (const r of Object.values(FAMILY_ROLES)) {
+      expect(r.name).not.toMatch(/장녀|장남|막내|효녀|효자|엄마|아빠|딸|아들/);
+    }
   });
 });

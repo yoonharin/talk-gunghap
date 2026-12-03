@@ -31,7 +31,7 @@ export async function prepareAiContext(
   const isGroup = relationshipType === "friend_group";
   if (isGroup ? characters.length < 3 || characters.length > SPEAKERS.length : characters.length !== 2) return null;
 
-  // AI에도 "K-장녀 · 관심 많은 강아지"처럼 역할 유형을 함께 알려 준다
+  // AI에도 "집안 총무 · 관심 많은 강아지"처럼 역할 유형을 함께 알려 준다
   const withRole = (c: CharacterAssignment): CharacterAssignment => {
     const role = roles?.find((f) => f.participantId === c.participantId)?.role;
     return role ? { ...c, character: { ...c.character, name: `${role.name} · ${c.character.name}` } } : c;

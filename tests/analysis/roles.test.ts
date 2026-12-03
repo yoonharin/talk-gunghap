@@ -36,7 +36,7 @@ describe("관계별 역할 유형", () => {
     expect(rolesFor("couple")).toBe(COUPLE_ROLES);
     expect(rolesFor("friend_1on1")).toBe(FRIEND_ROLES);
     expect(rolesFor("friend_group")).toBe(FRIEND_ROLES);
-    expect(rolesFor("family_1on1").map((r) => r.name)).toContain("K-장녀");
+    expect(rolesFor("family_1on1").map((r) => r.name)).toContain("집안 총무");
   });
 
   it("연인: 먼저 연락 많고 하트 많으면 직진 연애러, 먼저 연락 적으면 밀당 고수", () => {

@@ -1,5 +1,7 @@
 /**
- * 가족 1:1 분석용 "가족 역할" (K-장녀, 프로 걱정러 등 요즘 유행하는 표현).
+ * 가족 1:1 분석용 "가족 역할" (집안 총무, 프로 걱정러 등 요즘 유행하는 표현).
+ * 장녀·장남·막내·효녀처럼 출생 순서나 성별, 부모/자식을 뜻하는 이름은 쓰지 않는다
+ * (대화 습관만으로는 누가 엄마고 누가 딸인지 알 수 없어서 엄마에게 "K-장녀"가 붙는 일이 생긴다).
  * 동물 캐릭터와 같은 지표·같은 규칙(assignFromCatalog)으로 정한다.
  * 재미용 별명이며 실제 출생 순서나 성별을 뜻하지 않는다.
  */
@@ -27,7 +29,7 @@ export type FamilyRoleId =
 export interface FamilyRole {
   id: FamilyRoleId;
   emoji: string;
-  /** 예: "K-장녀" */
+  /** 예: "집안 총무" */
   name: string;
   /** 한 줄 소개 */
   tagline: string;
@@ -43,16 +45,16 @@ const r = (id: FamilyRoleId, emoji: string, name: string, tagline: string, profi
 });
 
 export const FAMILY_ROLES: Record<FamilyRoleId, FamilyRole> = {
-  k_eldest_daughter: r("k_eldest_daughter", "🫡", "K-장녀", "말 안 해도 먼저 챙기는 집안의 실세", [
+  k_eldest_daughter: r("k_eldest_daughter", "🫡", "집안 총무", "말 안 해도 먼저 챙기는 집안의 실세", [
     ["starts", 1, 1],
     ["question", 1, 0.6],
     ["length", 1, 0.4],
   ]),
-  k_eldest_son: r("k_eldest_son", "🗿", "K-장남", "할 말만 짧게, 그래도 할 건 다 하는", [
+  k_eldest_son: r("k_eldest_son", "🗿", "과묵한 든든이", "할 말만 짧게, 그래도 할 건 다 하는", [
     ["short", 1, 1],
     ["length", -1, 0.6],
   ]),
-  maknae_on_top: r("maknae_on_top", "🍼", "막내 온 탑", "웃음과 애교로 집안 분위기 담당", [
+  maknae_on_top: r("maknae_on_top", "🌟", "분위기 메이커", "웃음과 애교로 집안 분위기 담당", [
     ["laugh", 1, 1],
     ["emoticon", 1, 0.5],
   ]),
@@ -87,7 +89,7 @@ export const FAMILY_ROLES: Record<FamilyRoleId, FamilyRole> = {
     ["burst", 1, 1],
     ["exclaim", 1, 0.5],
   ]),
-  hype_child: r("hype_child", "🎉", "리액션 효녀·효자", "느낌표와 ㅋㅋ로 분위기를 띄우는", [
+  hype_child: r("hype_child", "🎉", "리액션 요정", "느낌표와 ㅋㅋ로 분위기를 띄우는", [
     ["exclaim", 1, 1],
     ["laugh", 1, 0.6],
   ]),

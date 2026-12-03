@@ -26,7 +26,7 @@ export interface PairReportData {
   sb: ParticipantStats;
   pair: PairCompatibility;
   report: DeepReport;
-  /** 참여자 ID → 역할 유형 (직진 연애러, 칼답 요정, K-장녀 …) */
+  /** 참여자 ID → 역할 유형 (직진 연애러, 칼답 요정, 집안 총무 …) */
   roles: Record<string, RoleItem> | null;
   /** 가족 1:1 이면 true (표지 문구용) */
   isFamily: boolean;

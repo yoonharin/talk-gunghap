@@ -73,7 +73,7 @@ export interface LocalAnalysisResult {
   /** AI용으로 가린 메시지 수 */
   preparedMessageCount: number;
   characters: CharacterAssignment[];
-  /** 역할 유형 (연인: 직진 연애러, 친구: 칼답 요정, 가족: K-장녀 …) */
+  /** 역할 유형 (연인: 직진 연애러, 친구: 칼답 요정, 가족: 집안 총무 …) */
   roles?: RoleAssignment[];
   /** 단톡방 케미 지수·베스트 조합 (단톡방일 때만) */
   group?: GroupChemistry;
