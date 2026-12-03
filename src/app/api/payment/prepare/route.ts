@@ -13,7 +13,7 @@ import { getProduct } from "@/core/payment/products";
 import { isPortOneConfigured } from "@/core/payment/portone";
 import { isSha256Hex, signOrder, signReceipt } from "@/core/payment/tokens";
 import { apiError, guardJsonRequest } from "@/lib/api-guard";
-import { isBetaFreePayment } from "@/lib/beta-access";
+import { hasBetaAccess, isBetaFreePayment } from "@/lib/beta-access";
 import { TokenConfigError } from "@/lib/signed-token";
 
 export async function POST(req: Request) {
@@ -25,8 +25,8 @@ export async function POST(req: Request) {
   if (!product || !isSha256Hex(body.inputHash)) return apiError(400, "BAD_REQUEST", "요청 형식이 올바르지 않아요.");
 
   try {
-    // 베타 테스트: 초대받은 테스터(guard 에서 쿠키 확인됨)는 결제 없이 영수증을 받는다
-    if (isBetaFreePayment()) {
+    // 베타 테스트: 초대 코드를 확인한 테스터(쿠키)는 결제 없이 영수증을 받는다. 나머지는 일반 결제
+    if (isBetaFreePayment() && (await hasBetaAccess(req))) {
       const orderId = `beta-${randomUUID().replaceAll("-", "")}`;
       const receiptToken = signReceipt({ orderId, productCode: product.code, inputHash: body.inputHash, free: "beta" });
       console.info(`[payment] beta free order=${orderId}`);

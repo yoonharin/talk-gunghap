@@ -62,27 +62,12 @@ describe("베타 초대 코드", () => {
   });
 });
 
-describe("proxy (접근 제한)", () => {
-  it("쿠키 없으면 페이지는 /beta 로, API 는 401", async () => {
-    const page = await proxy(new NextRequest("http://localhost/upload?type=couple"));
-    expect(page.status).toBe(307);
-    expect(page.headers.get("location")).toContain("/beta?next=%2Fupload%3Ftype%3Dcouple");
-    const api = await proxy(new NextRequest("http://localhost/api/analysis", { method: "POST" }));
-    expect(api.status).toBe(401);
-  });
-
-  it("메인·약관·정책과 베타 입장 페이지는 열려 있음", async () => {
-    for (const p of ["/", "/terms", "/privacy", "/refund", "/beta", "/api/beta/login"]) {
+describe("proxy", () => {
+  it("모든 화면은 초대 코드 없이 열림 (코드는 결제 때만 확인)", async () => {
+    for (const p of ["/", "/upload", "/participants", "/analyzing", "/preview", "/report", "/payment/success", "/terms"]) {
       const res = await proxy(new NextRequest(`http://localhost${p}`));
       expect(res.headers.get("location")).toBeNull();
       expect(res.status).toBe(200);
-    }
-  });
-
-  it("메인만 열리고 그 아래 기능 화면은 막힘", async () => {
-    for (const p of ["/upload", "/participants", "/analyzing", "/preview", "/report", "/payment/success"]) {
-      const res = await proxy(new NextRequest(`http://localhost${p}`));
-      expect(res.status).toBe(307);
     }
   });
 
@@ -98,24 +83,26 @@ describe("proxy (접근 제한)", () => {
       delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
     }
   });
-
-  it("유효한 쿠키면 통과", async () => {
-    const c = (await issueBetaCookie("tester-one"))!;
-    const res = await proxy(new NextRequest("http://localhost/upload", { headers: { cookie: `${BETA_COOKIE}=${c}` } }));
-    expect(res.headers.get("location")).toBeNull();
-  });
-
-  it("초대 코드 목록이 비어 있으면 제한하지 않음", async () => {
-    process.env.BETA_ACCESS_CODES = "";
-    const res = await proxy(new NextRequest("http://localhost/upload"));
-    expect(res.headers.get("location")).toBeNull();
-  });
 });
 
 describe("베타 테스터 결제 생략", () => {
-  it("쿠키 없이는 API 자체가 막힘 (비용 악용 방지)", async () => {
-    const res = await preparePOST(apiReq("/api/payment/prepare", { productCode: "basic", inputHash: HASH }));
-    expect(res.status).toBe(401);
+  it("초대 코드 쿠키가 없으면 무료가 아니라 일반 결제로", async () => {
+    process.env.NEXT_PUBLIC_PORTONE_STORE_ID = "store-x";
+    process.env.NEXT_PUBLIC_PORTONE_CHANNEL_KEY = "channel-key-x";
+    process.env.PORTONE_API_SECRET = "secret-x";
+    const json = await (await preparePOST(apiReq("/api/payment/prepare", { productCode: "basic", inputHash: HASH }))).json();
+    expect(json.mode).toBe("portone");
+    expect(json.receiptToken).toBeUndefined();
+  });
+
+  it("위조한 쿠키로는 무료 통과 불가", async () => {
+    process.env.NEXT_PUBLIC_PORTONE_STORE_ID = "store-x";
+    process.env.NEXT_PUBLIC_PORTONE_CHANNEL_KEY = "channel-key-x";
+    process.env.PORTONE_API_SECRET = "secret-x";
+    const c = (await issueBetaCookie("tester-one"))!;
+    const forged = `${c.split(".")[0]}.${"0".repeat(64)}`;
+    const json = await (await preparePOST(apiReq("/api/payment/prepare", { productCode: "basic", inputHash: HASH }, forged))).json();
+    expect(json.mode).toBe("portone");
   });
 
   it("테스터는 결제 없이 이 대화에 묶인 영수증을 받음", async () => {
@@ -137,5 +124,17 @@ describe("베타 테스터 결제 생략", () => {
     const c = (await issueBetaCookie("tester-one"))!;
     const json = await (await preparePOST(apiReq("/api/payment/prepare", { productCode: "basic", inputHash: HASH }, c))).json();
     expect(json.mode).toBe("portone");
+  });
+});
+
+describe("GET /api/beta/status", () => {
+  it("코드 목록은 내보내지 않고 켜짐·확인 여부만", async () => {
+    const { GET } = await import("@/app/api/beta/status/route");
+    const anon = await (await GET(new Request("http://localhost/api/beta/status"))).json();
+    expect(anon).toEqual({ freePayment: true, verified: false });
+    const c = (await issueBetaCookie("tester-one"))!;
+    const tester = await (await GET(new Request("http://localhost/api/beta/status", { headers: { cookie: `${BETA_COOKIE}=${c}` } }))).json();
+    expect(tester).toEqual({ freePayment: true, verified: true });
+    expect(JSON.stringify(tester)).not.toContain("tester-one");
   });
 });
