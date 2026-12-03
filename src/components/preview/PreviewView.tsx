@@ -7,7 +7,7 @@ import RedirectHome from "@/components/common/RedirectHome";
 import PayButton from "@/components/preview/PayButton";
 import { useAnalysisResult } from "@/lib/use-analysis-result";
 import { RELATIONSHIP_LABEL } from "@/lib/relationship";
-import { GroupChemistryScore, GroupCover } from "@/components/report/GroupParts";
+import { GroupChemistryScore, GroupCover, memberGridClass } from "@/components/report/GroupParts";
 import { buildGroupReportData, buildPairReportData } from "@/lib/report-data";
 
 /** 990원 리포트에서만 볼 수 있는 섹션 (잠금 표시) */
@@ -112,7 +112,7 @@ export default function PreviewView() {
         // 예전 형식의 단체방 결과: 동물만 보여 준다
         <section className="rounded-3xl border border-line bg-card p-5 shadow-lg shadow-brand/10">
           <h1 className="mb-4 text-center text-xl font-black">우리 단톡방을 동물로 표현하면?</h1>
-          <div className="grid grid-cols-3 gap-2">
+          <div className={`grid ${memberGridClass(result.characters.length)} gap-2`}>
             {result.characters.map((p) => {
               const role = result.roles?.find((r) => r.participantId === p.participantId)?.role;
               return (

@@ -14,7 +14,7 @@ import type { LocalAnalysisResult } from "@/lib/chat-store";
 
 const VERSION = 1;
 /** 링크에 담긴 글자 수 상한 (이보다 길면 잘못된 링크로 본다) */
-const MAX_ENCODED = 60_000;
+export const MAX_SHARE_ENCODED = 60_000;
 const MAX_JSON = 400_000;
 
 /** 공유 링크로 보는 리포트에 필요한 만큼만 남긴 결과 */
@@ -80,7 +80,7 @@ export function encodeShare(result: LocalAnalysisResult): string {
 /** 링크 문자열 → 결과 (잘못된 링크면 null) */
 export function decodeShare(encoded: string): SharedResult | null {
   try {
-    if (!encoded || encoded.length > MAX_ENCODED || !/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
+    if (!encoded || encoded.length > MAX_SHARE_ENCODED || !/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
     const bytes = inflateSync(fromBase64Url(encoded));
     if (bytes.length > MAX_JSON) return null;
     const p = JSON.parse(strFromU8(bytes)) as Payload;

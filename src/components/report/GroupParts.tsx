@@ -10,13 +10,18 @@ import { GROUP_SCORE_ITEMS, type GroupScoreKey } from "@/core/analysis/group-che
 import type { ParticipantStats } from "@/core/analysis/statistics";
 import type { GroupReportData } from "@/lib/report-data";
 
+/** 멤버 카드 줄 나누기: 4명은 2·2, 5~6명은 3·3(3·2), 3명 이하는 한 줄 */
+export function memberGridClass(count: number): string {
+  return count === 4 ? "grid-cols-2" : "grid-cols-3";
+}
+
 /** 표지: 멤버 동물·역할 + 단톡방 별명 + 총평 */
 export function GroupCover({ data }: { data: GroupReportData }) {
   const { members, roles, report } = data;
   return (
     <section className="print-keep rounded-3xl bg-card p-5 text-center shadow-lg shadow-brand/10">
       <p className="text-xs font-bold text-muted">우리 단톡방 한 장 분석</p>
-      <div className="mt-4 grid grid-cols-3 gap-2">
+      <div className={`mt-4 grid ${memberGridClass(members.length)} gap-2`}>
         {members.map((p) => {
           const role = roles?.[p.participantId];
           return (
