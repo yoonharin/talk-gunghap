@@ -203,11 +203,8 @@ export function CompatibilityScore({ data }: { data: PairReportData }) {
                   <span className="font-bold">
                     {item.label} <span className="font-normal text-muted">({Math.round(item.weight * 100)}%)</span>
                   </span>
-                  <span className="flex items-center gap-1 font-black text-brand-strong underline decoration-brand/50 decoration-2 underline-offset-4">
+                  <span className="font-black text-brand-strong underline decoration-brand/50 decoration-2 underline-offset-4">
                     {v ?? "데이터 부족"}
-                    <span aria-hidden className="print-hide text-[10px] font-bold no-underline">
-                      ⓘ
-                    </span>
                   </span>
                 </span>
                 <span className="mt-1 block h-2 overflow-hidden rounded-full bg-background">
