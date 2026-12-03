@@ -7,8 +7,9 @@ import type { CharacterAssignment } from "@/core/analysis/character";
 import { computePairCompatibility, type PairCompatibility } from "@/core/analysis/compatibility";
 import type { RoleItem } from "@/core/analysis/roles";
 import type { ParticipantStats } from "@/core/analysis/statistics";
+import { computeSubScores, type SubScoreKey, type SubScoreReason } from "@/core/analysis/sub-scores";
 import type { LocalAnalysisResult } from "@/lib/chat-store";
-import { buildSampleReport, sampleSubScores } from "@/lib/sample-report";
+import { buildSampleReport } from "@/lib/sample-report";
 import type { DeepReport } from "@/types/report";
 
 export interface PairReportData {
@@ -26,6 +27,8 @@ export interface PairReportData {
   previewIsSample: boolean;
   /** 심층 리포트 내용이 예시 내용이면 true */
   deepIsSample: boolean;
+  /** 궁합 세부 항목별 점수 이유 (실제 대화 통계 기반) */
+  scoreReasons: Record<SubScoreKey, SubScoreReason>;
 }
 
 /** 1:1 결과일 때만 만든다. 단체방이면 null */
@@ -50,23 +53,28 @@ export function buildPairReportData(result: LocalAnalysisResult): PairReportData
   const preview = result.ai.status === "done" ? result.ai.preview : null;
   const deep = result.deep?.status === "done" ? result.deep.deep : null;
 
+  const sa = statOf(a.participantId);
+  const sb = statOf(b.participantId);
+  const sub = computeSubScores(pair.score, sa, sb, [a.name, b.name]);
+
   const report: DeepReport = {
     ...sample,
     ...(preview ?? {}),
     ...(deep ?? {}),
-    compatibility: sampleSubScores(pair.score),
+    compatibility: { total: pair.score, ...sub.scores },
   };
 
   return {
     a,
     b,
-    sa: statOf(a.participantId),
-    sb: statOf(b.participantId),
+    sa,
+    sb,
     pair,
     report,
     roles,
     isFamily: result.relationshipType === "family_1on1",
     previewIsSample: !preview,
     deepIsSample: !deep,
+    scoreReasons: sub.reasons,
   };
 }
