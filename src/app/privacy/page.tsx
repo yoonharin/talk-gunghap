@@ -133,7 +133,7 @@ export default function PrivacyPage() {
             <tbody className="[&_td]:px-3 [&_td]:py-2 [&_th]:w-28 [&_th]:bg-background [&_th]:px-3 [&_th]:py-2 [&_tr]:border-b [&_tr]:border-line">
               <tr>
                 <th>이전받는 자</th>
-                <td>Upstash, Inc. (데이터 저장 서비스 제공) · 연락처: support@upstash.com</td>
+                <td>Redis Ltd. (Redis Cloud, 데이터 저장 서비스 제공) · 연락처: redis.io 고객지원</td>
               </tr>
               <tr>
                 <th>이전 국가</th>
@@ -167,7 +167,7 @@ export default function PrivacyPage() {
         <ul>
           <li>코리아포트원(주)(포트원), 한국정보통신(주)(KICC 이지페이): 결제 처리 (유료 이용 시)</li>
           <li>Vercel Inc.: 서비스 서버 운영(호스팅)</li>
-          <li>Upstash, Inc.: 공유 링크용 리포트 임시 보관(1일 후 자동 삭제, 링크로 공유한 경우에만)</li>
+          <li>Redis Ltd.(Redis Cloud): 공유 링크용 리포트 임시 보관(1일 후 자동 삭제, 링크로 공유한 경우에만)</li>
         </ul>
 
         <H>6. 이용자의 권리</H>

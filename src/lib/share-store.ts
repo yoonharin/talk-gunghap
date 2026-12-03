@@ -1,15 +1,17 @@
 /**
  * 짧은 공유 링크용 임시 저장소 (서버 전용).
  *
- * Upstash Redis(REST)에 "공유용으로 줄인 결과"(lib/share-link 의 압축 문자열)를 1일 동안만 둔다.
+ * Redis에 "공유용으로 줄인 결과"(lib/share-link 의 압축 문자열)를 1일 동안만 둔다.
  * 1일이 지나면 Redis가 스스로 지운다. 예시 대화·AI 발췌·결제 정보는 처음부터 담기지 않는다.
  *
- * 환경 변수 (Vercel 대시보드에서 Upstash Redis를 연결하면 자동으로 들어온다):
- *   UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN  또는  KV_REST_API_URL / KV_REST_API_TOKEN
+ * 환경 변수 (Vercel 대시보드에서 Redis를 연결하면 자동으로 들어온다):
+ *   REDIS_URL                                   → 일반 Redis 연결 (Vercel Marketplace 의 Redis Cloud)
+ *   UPSTASH_REDIS_REST_URL / ..._TOKEN 또는 KV_REST_API_URL / ..._TOKEN → Upstash REST
  * 개발 환경에서 설정이 없으면 메모리에 둔다 (서버를 다시 켜면 사라짐).
  */
 
 import { randomBytes } from "node:crypto";
+import { createClient } from "redis";
 
 export const SHARE_TTL_SECONDS = 24 * 60 * 60;
 const ID_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
@@ -38,13 +40,38 @@ export function shareStoreEnvNames(): string[] {
 }
 
 const devMemory = new Map<string, { value: string; expiresAt: number }>();
-const isDevMemory = () => !redisConfig() && process.env.NODE_ENV !== "production";
+const isDevMemory = () => !redisUrl() && !redisConfig() && process.env.NODE_ENV !== "production";
+
+const redisUrl = () => findEnv(["REDIS_URL"]);
 
 export function isShareStoreConfigured(): boolean {
-  return Boolean(redisConfig()) || isDevMemory();
+  return Boolean(redisUrl() || redisConfig()) || isDevMemory();
+}
+
+type TcpClient = ReturnType<typeof createClient>;
+let tcp: Promise<TcpClient> | null = null;
+
+/** REDIS_URL 연결 (서버 함수가 살아 있는 동안 한 연결을 다시 쓴다) */
+function tcpClient(url: string): Promise<TcpClient> {
+  if (!tcp) {
+    const client = createClient({ url, socket: { connectTimeout: 5000, reconnectStrategy: false } });
+    client.on("error", () => {
+      tcp = null; // 끊기면 다음 요청에서 새로 연결
+    });
+    tcp = client.connect().then(() => client);
+    tcp.catch(() => {
+      tcp = null;
+    });
+  }
+  return tcp;
 }
 
 async function redis(command: (string | number)[]): Promise<unknown> {
+  const url = redisUrl();
+  if (url) {
+    const client = await tcpClient(url);
+    return client.sendCommand(command.map(String));
+  }
   const cfg = redisConfig();
   if (!cfg) throw new Error("share store not configured");
   const res = await fetch(cfg.url, {
