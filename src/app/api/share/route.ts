@@ -7,12 +7,15 @@
 import { NextResponse } from "next/server";
 import { apiError, guardJsonRequest } from "@/lib/api-guard";
 import { decodeShare, MAX_SHARE_ENCODED } from "@/lib/share-link";
-import { isShareStoreConfigured, saveShare } from "@/lib/share-store";
+import { isShareStoreConfigured, saveShare, shareStoreEnvNames } from "@/lib/share-store";
 
 export async function POST(req: Request) {
   const guard = await guardJsonRequest(req, { bucket: "share", limit: 10, windowMs: 60_000, maxBytes: MAX_SHARE_ENCODED + 200 });
   if (!guard.ok) return guard.response;
-  if (!isShareStoreConfigured()) return apiError(503, "SHARE_NOT_CONFIGURED", "짧은 링크 저장소가 아직 설정되지 않았어요.");
+  if (!isShareStoreConfigured()) {
+    console.error("[share] store not configured; related env names:", shareStoreEnvNames().join(",") || "(none)");
+    return apiError(503, "SHARE_NOT_CONFIGURED", "짧은 링크 저장소가 아직 설정되지 않았어요.");
+  }
 
   const data = (guard.json as { data?: unknown })?.data;
   // 리포트로 열 수 있는 값인지 서버에서도 확인한다 (아무 글이나 저장하지 않게)

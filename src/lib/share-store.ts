@@ -16,10 +16,25 @@ const ID_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 const ID_LENGTH = 8;
 export const SHARE_ID_PATTERN = /^[A-Za-z0-9]{8}$/;
 
+/**
+ * Vercel 에서 Upstash 를 연결할 때 이름 앞에 다른 말(예: STORAGE_)이 붙을 수 있어서,
+ * 정해진 이름이 없으면 "…KV_REST_API_URL" / "…REDIS_REST_URL" 로 끝나는 이름도 찾는다.
+ */
+function findEnv(suffixes: string[]): string | undefined {
+  for (const s of suffixes) if (process.env[s]) return process.env[s];
+  const key = Object.keys(process.env).find((k) => suffixes.some((s) => k.endsWith(`_${s}`)) && process.env[k]);
+  return key ? process.env[key] : undefined;
+}
+
 function redisConfig(): { url: string; token: string } | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  const url = findEnv(["UPSTASH_REDIS_REST_URL", "KV_REST_API_URL"]);
+  const token = findEnv(["UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_TOKEN"]);
   return url && token ? { url, token } : null;
+}
+
+/** 설정이 안 됐을 때 원인을 찾기 쉽게: 관련 환경 변수의 "이름"만 (값은 절대 남기지 않음) */
+export function shareStoreEnvNames(): string[] {
+  return Object.keys(process.env).filter((k) => /REDIS|KV_|UPSTASH/.test(k));
 }
 
 const devMemory = new Map<string, { value: string; expiresAt: number }>();

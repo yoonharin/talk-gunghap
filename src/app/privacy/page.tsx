@@ -125,6 +125,44 @@ export default function PrivacyPage() {
         </div>
         <p className="text-xs text-muted">국외 이전을 원하지 않으면 분석을 진행하지 않을 수 있으며, 이 경우 서비스를 이용할 수 없습니다.</p>
 
+        <p className="mt-4">
+          이용자가 &lsquo;링크로 공유하기&rsquo;를 누른 경우에만, 공유 링크를 열 수 있도록 아래와 같이 정보를 국외로 이전합니다.
+        </p>
+        <div className="mt-3 overflow-hidden rounded-xl border border-line">
+          <table className="w-full text-left text-xs">
+            <tbody className="[&_td]:px-3 [&_td]:py-2 [&_th]:w-28 [&_th]:bg-background [&_th]:px-3 [&_th]:py-2 [&_tr]:border-b [&_tr]:border-line">
+              <tr>
+                <th>이전받는 자</th>
+                <td>Upstash, Inc. (데이터 저장 서비스 제공) · 연락처: support@upstash.com</td>
+              </tr>
+              <tr>
+                <th>이전 국가</th>
+                <td>일본 (도쿄 리전)</td>
+              </tr>
+              <tr>
+                <th>이전 항목</th>
+                <td>공유 링크용 리포트: 표시 이름, 캐릭터, 점수, 대화 통계, AI 리포트 글 (실제 대화 원문·결제 정보 제외)</td>
+              </tr>
+              <tr>
+                <th>이전 일시·방법</th>
+                <td>&lsquo;링크로 공유하기&rsquo;를 누를 때, 암호화된 인터넷 통신(HTTPS)으로 전송</td>
+              </tr>
+              <tr>
+                <th>이용 목적</th>
+                <td>공유 링크로 리포트 보여 주기</td>
+              </tr>
+              <tr>
+                <th>보유·이용 기간</th>
+                <td>1일(24시간) 보관 후 자동 삭제</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-muted">
+          국외 이전을 원하지 않으면 링크로 공유하기를 사용하지 않으면 되며, 다른 기능은 그대로 이용할 수 있습니다.
+        </p>
+
+
         <H>5. 처리 위탁</H>
         <ul>
           <li>코리아포트원(주)(포트원), 한국정보통신(주)(KICC 이지페이): 결제 처리 (유료 이용 시)</li>
