@@ -150,8 +150,37 @@ export function getPendingOrder(): PendingOrder | null {
 let current: UploadedChat | null = null;
 let selection: AnalysisSelection | null = null;
 
+/**
+ * 업로드·선택이 바뀔 때마다 올라가는 번호.
+ * 한 번 열었던 화면은 상태가 남아 있을 수 있어서(cacheComponents), 이 번호를 key로 써서 새 파일이면 화면을 새로 만든다.
+ */
+let uploadVersion = 0;
+let selectionVersion = 0;
+const inputListeners = new Set<() => void>();
+
+export function subscribeInputVersion(listener: () => void): () => void {
+  inputListeners.add(listener);
+  return () => inputListeners.delete(listener);
+}
+
+/** 새 파일을 올릴 때마다 바뀐다 (참여자 선택 화면 key) */
+export function getUploadVersion(): number {
+  return uploadVersion;
+}
+
+/** 파일이나 분석 선택이 바뀔 때마다 바뀐다 (분석 화면 key) */
+export function getInputVersion(): number {
+  return uploadVersion * 100000 + selectionVersion;
+}
+
+function notifyInput() {
+  inputListeners.forEach((l) => l());
+}
+
 export function setAnalysisSelection(value: AnalysisSelection | null) {
   selection = value;
+  selectionVersion += 1;
+  notifyInput();
 }
 
 export function getAnalysisSelection(): AnalysisSelection | null {
@@ -160,6 +189,8 @@ export function getAnalysisSelection(): AnalysisSelection | null {
 
 export function setUploadedChat(value: UploadedChat | null) {
   current = value;
+  uploadVersion += 1;
+  notifyInput();
 }
 
 export function getUploadedChat(): UploadedChat | null {

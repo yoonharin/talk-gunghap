@@ -1,5 +1,6 @@
 "use client";
 
+import { useUploadVersion } from "@/lib/use-input-version";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import RedirectHome from "@/components/common/RedirectHome";
@@ -25,7 +26,13 @@ function dotDate(day: string) {
   return `${y}.${Number(m)}.${Number(d)}`;
 }
 
+/** 다른 파일을 올리면 key가 바뀌어 이전 파일의 상태를 버리고 새로 만든다 */
 export default function ParticipantsForm() {
+  const version = useUploadVersion();
+  return <ParticipantsFormInner key={version} />;
+}
+
+function ParticipantsFormInner() {
   const router = useRouter();
   const [uploaded] = useState(() => getUploadedChat());
 

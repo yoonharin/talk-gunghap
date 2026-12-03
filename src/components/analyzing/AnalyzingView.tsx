@@ -1,5 +1,6 @@
 "use client";
 
+import { useInputVersion } from "@/lib/use-input-version";
 import { computeGroupChemistry } from "@/core/analysis/group-chemistry";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -35,7 +36,13 @@ const STEP_PACING_MS = 500;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 
+/** 다른 파일을 올리면 key가 바뀌어 이전 파일의 상태를 버리고 새로 만든다 */
 export default function AnalyzingView() {
+  const version = useInputVersion();
+  return <AnalyzingViewInner key={version} />;
+}
+
+function AnalyzingViewInner() {
   const [uploaded] = useState(() => getUploadedChat());
   const [selection] = useState(() => getAnalysisSelection());
   const [status, setStatus] = useState<StepStatus[]>(["waiting", "waiting", "waiting", "waiting"]);
