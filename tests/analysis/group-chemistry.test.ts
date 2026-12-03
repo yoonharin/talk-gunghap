@@ -33,6 +33,15 @@ describe("단톡방 케미 지수", () => {
     }
   });
 
+  it("참여 균형·먼저 말 꺼내기 이유에는 모든 멤버가 나온다", () => {
+    expect(g.reasons.balance.facts).toHaveLength(stats.participants.length);
+    const starters = g.reasons.vitality.facts.find((f) => f.startsWith("먼저 말 꺼내기"))!;
+    for (const p of stats.participants) {
+      expect(g.reasons.balance.facts.some((f) => f.startsWith(`${p.name}님`))).toBe(true);
+      expect(starters).toContain(`${p.name}님`);
+    }
+  });
+
   it("베스트 케미 조합은 최대 3쌍, 많이 주고받은 순서", () => {
     expect(g.bestDuos.length).toBeGreaterThan(0);
     expect(g.bestDuos.length).toBeLessThanOrEqual(3);

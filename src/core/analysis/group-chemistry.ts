@@ -170,7 +170,7 @@ export function computeGroupChemistry(
     },
     balance: {
       measures: "보낸 메시지가 멤버들에게 얼마나 고르게 나뉘었는지를 봐요.",
-      facts: byMsgs.slice(0, 3).map((m) => `${m.name}님: 전체의 ${per100(m.messageCount, totalMsgs)}%`),
+      facts: byMsgs.map((m) => `${m.name}님: 전체의 ${per100(m.messageCount, totalMsgs)}%`),
       summary: tier(
         balanceSig,
         "모두가 비슷하게 말해서, 누구 하나 소외되지 않는 방이에요.",
@@ -209,7 +209,6 @@ export function computeGroupChemistry(
       facts: [
         `대화한 날 하루 평균 메시지 ${Math.round(perDay)}개`,
         `먼저 말 꺼내기: ${starters
-          .slice(0, 3)
           .map((m) => `${m.name}님 ${m.conversationStarts}번`)
           .join(" · ")}`,
       ],
