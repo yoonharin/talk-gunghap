@@ -5,7 +5,7 @@
  *     (.pdf-only 보이기, .print-hide 숨기기)
  *  2. 바로 아래 자식(섹션)마다 그림으로 찍는다
  *  3. A4에 위에서부터 차곡차곡 놓는다. 남은 공간보다 큰 섹션은 다음 페이지로 넘기고,
- *     한 페이지보다 긴 섹션은 글자가 없는 빈 줄을 찾아 그 위치에서 나눈다
+ *     한 페이지보다 긴 섹션은 글줄 사이(실제 글자 위치를 재서)에서 나눈다
  */
 
 const PAGE_W = 210; // mm (A4)
@@ -20,28 +20,48 @@ const BG = "#fff7f3"; // globals.css 의 --background
 
 type Canvas = HTMLCanvasElement;
 
-/** 이 줄(y)이 글자·선 없이 거의 한 색인지 */
-function isBlankRow(ctx: CanvasRenderingContext2D, y: number, width: number): boolean {
-  const row = ctx.getImageData(0, y, width, 1).data;
-  const r0 = row[0];
-  const g0 = row[1];
-  const b0 = row[2];
-  for (let x = 0; x < width; x += 3) {
-    const i = x * 4;
-    if (Math.abs(row[i] - r0) + Math.abs(row[i + 1] - g0) + Math.abs(row[i + 2] - b0) > 24) return false;
+/**
+ * 섹션 안에서 자르면 안 되는 세로 구간들 (글자 한 줄, 그림) — 캔버스 px 단위.
+ * 픽셀 색으로 빈 줄을 찾으면 카드 테두리·배경 때문에 거의 못 찾아서 글자 가운데가 잘렸다.
+ * 그래서 복제본의 실제 글줄 위치를 재서 그 사이에서만 자른다.
+ */
+function blockedRanges(block: HTMLElement, scale: number): [number, number][] {
+  const top = block.getBoundingClientRect().top;
+  const out: [number, number][] = [];
+  const add = (r: DOMRect) => {
+    if (r.height <= 0 || r.width <= 0) return;
+    out.push([(r.top - top) * scale, (r.bottom - top) * scale]);
+  };
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.textContent?.trim()) continue;
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) add(r);
+    // 말풍선·태그처럼 글자를 감싼 작은 상자는 배경까지 통째로 피한다
+    const box = n.parentElement?.closest("p, span, li, div");
+    const br = box?.getBoundingClientRect();
+    if (br && br.height <= 60) add(br);
   }
-  return true;
+  block.querySelectorAll("img, svg, canvas").forEach((el) => add(el.getBoundingClientRect()));
+  return out.sort((a, b) => a[0] - b[0]);
 }
 
-/** maxY 바로 위에서 자르기 좋은 빈 줄을 찾는다 (못 찾으면 maxY) */
-function findCut(canvas: Canvas, from: number, maxY: number): number {
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return maxY;
-  const limit = Math.max(from + 1, maxY - Math.round((maxY - from) * 0.35));
-  for (let y = maxY; y > limit; y--) {
-    if (isBlankRow(ctx, y, canvas.width)) return y;
+/** maxY 바로 위에서, 글줄·그림을 가로지르지 않는 자를 위치를 찾는다 (못 찾으면 maxY) */
+function findCut(ranges: [number, number][], from: number, maxY: number): number {
+  const PAD = 6; // 글자 위아래 여유 (캔버스 px)
+  let y = maxY;
+  for (let moved = true; moved; ) {
+    moved = false;
+    for (const [a, b] of ranges) {
+      if (y > a - PAD && y < b + PAD) {
+        y = Math.floor(a - PAD);
+        moved = true;
+      }
+    }
   }
-  return maxY;
+  // 너무 많이 올라가면(페이지 절반 이상 비게 되면) 그냥 maxY 에서 자른다
+  return y > from + (maxY - from) * 0.5 ? y : maxY;
 }
 
 function slice(canvas: Canvas, y: number, h: number): string {
@@ -258,11 +278,12 @@ export async function exportReportPdf(root: HTMLElement, fileName: string): Prom
       }
       // 한 페이지보다 긴 섹션: 빈 줄을 찾아 나눠서 이어 붙인다
       if (pageBottom - y < pageRoom * 0.3) newPage(); // 남은 공간이 너무 적으면 새 페이지에서 시작
+      const ranges = blockedRanges(block, canvas.height / block.offsetHeight);
       let from = 0;
       while (from < canvas.height) {
         const roomPx = Math.floor((pageBottom - y) / mmPerCanvasPx);
         let to = Math.min(canvas.height, from + roomPx);
-        if (to < canvas.height) to = findCut(canvas, from, to);
+        if (to < canvas.height) to = findCut(ranges, from, to);
         const h = to - from;
         pdf.addImage(slice(canvas, from, h), "JPEG", MARGIN_X, y, contentW, h * mmPerCanvasPx);
         y += h * mmPerCanvasPx;
