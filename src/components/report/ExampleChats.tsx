@@ -47,6 +47,7 @@ export default function ExampleChats({
                     {!mine && <span className="mb-0.5 text-[10px] text-muted">{names[l.who] ?? ""}</span>}
                     <div className={`flex items-end gap-1 ${mine ? "flex-row-reverse" : ""}`}>
                       <span
+                        data-pdf-nowrap
                         className={`max-w-[15rem] whitespace-pre-wrap break-words rounded-2xl px-3 py-1.5 text-[13px] leading-snug ${
                           mine ? "rounded-br-sm bg-kakao" : "rounded-bl-sm border border-line bg-background"
                         }`}

@@ -57,6 +57,18 @@ body {
   word-break: keep-all;
 }
 
+/* ── PDF 파일 만들기용 (lib/pdf-export.ts 가 화면 밖 복제본에 .pdf-capture 를 붙인다) ── */
+.pdf-capture .print-hide {
+  display: none !important;
+}
+.pdf-capture .pdf-only {
+  display: block !important;
+}
+.pdf-capture * {
+  animation: none !important;
+  transition: none !important;
+}
+
 /* ── PDF 저장(인쇄)용 ── */
 @page {
   size: A4;

@@ -132,8 +132,10 @@ function ReportContent({
       <InAppBrowserNotice />
       <SavePdfButton fileName={pdfName} />
 
+      {/* PDF로 저장되는 부분: 이 안의 바로 아래 자식(섹션)마다 그림으로 찍어 A4에 배치한다 */}
+      <div data-pdf-root className="flex flex-col gap-5">
       {/* PDF 에만 보이는 리포트 제목 */}
-      <div className="hidden border-b-2 border-brand pb-3 print:block">
+      <div className="pdf-only hidden border-b-2 border-brand pb-3 print:block">
         <p className="text-xs font-black tracking-wide text-brand">톡궁합 상세 리포트</p>
         <p className="mt-1 text-2xl font-black">
           {a.name} <span className="text-brand">×</span> {b.name}
@@ -144,7 +146,7 @@ function ReportContent({
       </div>
 
       {free && (
-        <div className="rounded-2xl border border-line bg-card px-4 py-2 text-center text-[11px] font-bold text-muted print:hidden">
+        <div className="print-hide rounded-2xl border border-line bg-card px-4 py-2 text-center text-[11px] font-bold text-muted print:hidden">
           {free === "beta" ? "🧪 베타 테스트 · 결제 없이 열린 리포트예요" : "개발 모드 · 결제 설정이 없어 결제 없이 연 리포트예요"}
         </div>
       )}
@@ -346,6 +348,7 @@ function ReportContent({
 
       {/* PDF 에만 보이는 출처·날짜 */}
       <p className="hidden text-center text-[10px] text-muted print:block">톡궁합 · talkgunghap.com</p>
+      </div>
 
       <SavePdfButton fileName={pdfName} />
 
