@@ -21,6 +21,7 @@ function BusinessInfoDialog({ open, onClose }: { open: boolean; onClose: () => v
     ["사업자등록번호", BUSINESS.registrationNumber],
     ...(BUSINESS.mailOrderNumber ? ([["통신판매업 신고번호", BUSINESS.mailOrderNumber]] as [string, string][]) : []),
     ["사업장 주소", BUSINESS.address],
+    ["전화번호", BUSINESS.phone],
     ["문의 이메일", BUSINESS.email],
   ];
 

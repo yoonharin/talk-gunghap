@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "개인정보처리방침 - 톡궁합
 
 const EFFECTIVE_DATE = POLICY_EFFECTIVE_DATE;
 const OPERATOR = BUSINESS.name;
-const CONTACT = BUSINESS.email;
+const CONTACT = `${BUSINESS.email} · ${BUSINESS.phone}`;
 
 function H({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-8 text-base font-black">{children}</h2>;

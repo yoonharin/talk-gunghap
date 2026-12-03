@@ -120,7 +120,7 @@ export default function TermsPage() {
 
         <H>제9조 (분쟁 해결)</H>
         <p>
-          서비스 이용과 관련한 문의나 불만은 {BUSINESS.email}로 접수하며, 회사는 성실히 답변합니다. 분쟁은 대한민국 법을
+          서비스 이용과 관련한 문의나 불만은 {BUSINESS.email} 또는 {BUSINESS.phone}로 접수하며, 회사는 성실히 답변합니다. 분쟁은 대한민국 법을
           따르고, 관할 법원은 민사소송법에 따릅니다.
         </p>
       </article>

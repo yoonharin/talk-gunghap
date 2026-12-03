@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "환불 정책 - 톡궁합" };
 
 const OPERATOR = BUSINESS.name;
 const REPRESENTATIVE = BUSINESS.representative;
-const CONTACT = BUSINESS.email;
+const CONTACT = `${BUSINESS.email} · ${BUSINESS.phone}`;
 const EFFECTIVE_DATE = POLICY_EFFECTIVE_DATE;
 
 function H({ children }: { children: React.ReactNode }) {

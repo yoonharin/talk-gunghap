@@ -8,6 +8,7 @@ export const BUSINESS = {
   representative: "윤병연",
   registrationNumber: "451-02-01759",
   address: "경기도 안성시 대덕면 중앙로 50-11",
+  phone: "010-3991-4027",
   email: "turtle.s.t.udio2612@gmail.com",
   /** 통신판매업 신고번호. 신고(또는 면제 확인) 후 채운다. 비어 있으면 화면에 줄을 표시하지 않는다 */
   mailOrderNumber: "",
