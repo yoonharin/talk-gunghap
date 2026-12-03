@@ -13,6 +13,12 @@ import type { LocalAnalysisResult } from "@/lib/chat-store";
 import { buildSampleReport } from "@/lib/sample-report";
 import type { DeepReport } from "@/types/report";
 
+/** 리포트를 그리는 데 필요한 결과 부분 (공유 링크로 받은 결과도 이것만 있으면 된다) */
+export type ReportSource = Pick<
+  LocalAnalysisResult,
+  "relationshipType" | "statistics" | "characters" | "roles" | "group" | "ai" | "deep"
+>;
+
 export interface PairReportData {
   a: CharacterAssignment;
   b: CharacterAssignment;
@@ -33,7 +39,7 @@ export interface PairReportData {
 }
 
 /** 1:1 결과일 때만 만든다. 단체방이면 null */
-export function buildPairReportData(result: LocalAnalysisResult): PairReportData | null {
+export function buildPairReportData(result: ReportSource): PairReportData | null {
   if (result.characters.length !== 2) return null;
   const statOf = (id: string) => result.statistics.participants.find((p) => p.participantId === id)!;
   // 예시 문장이 실제 데이터와 어긋나지 않도록, 질문을 더 많이 한 사람을 "질문하는 쪽"(a)으로 둔다
@@ -126,7 +132,7 @@ function buildGroupSample(members: CharacterAssignment[], roles: Record<string, 
 }
 
 /** 단톡방 결과일 때만 만든다 */
-export function buildGroupReportData(result: LocalAnalysisResult): GroupReportData | null {
+export function buildGroupReportData(result: ReportSource): GroupReportData | null {
   if (result.relationshipType !== "friend_group" || !result.group || result.characters.length < 3) return null;
   const statOf = (id: string) => result.statistics.participants.find((p) => p.participantId === id)!;
   const members = [...result.characters].sort(

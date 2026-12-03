@@ -10,10 +10,21 @@ import {
   TipsSection,
   TopMessagesSection,
 } from "@/components/report/ReportSections";
-import SavePdfButton from "@/components/report/SavePdfButton";
+import ReportActions from "@/components/report/ReportActions";
+import { SharedBanner } from "@/components/report/SharedNotice";
+import type { LocalAnalysisResult } from "@/lib/chat-store";
 import type { GroupReportData } from "@/lib/report-data";
 
-export default function GroupReportContent({ data, free }: { data: GroupReportData; free?: "dev" | "beta" }) {
+export default function GroupReportContent({
+  data,
+  free,
+  owner,
+}: {
+  data: GroupReportData;
+  free?: "dev" | "beta";
+  /** 내 리포트면 결과, 공유 링크로 본 리포트면 없음 */
+  owner?: LocalAnalysisResult;
+}) {
   const { members, stats, report } = data;
   const today = new Date();
   const ymd = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}${String(today.getDate()).padStart(2, "0")}`;
@@ -22,8 +33,7 @@ export default function GroupReportContent({ data, free }: { data: GroupReportDa
 
   return (
     <div className="flex flex-col gap-5 pt-2 print:pt-0">
-      <InAppBrowserNotice />
-      <SavePdfButton fileName={pdfName} />
+      {owner ? <InAppBrowserNotice /> : <SharedBanner />}
 
       {/* PDF로 저장되는 부분: 이 안의 바로 아래 자식(섹션)마다 그림으로 찍어 A4에 배치한다 */}
       <div data-pdf-root className="flex flex-col gap-5">
@@ -35,7 +45,7 @@ export default function GroupReportContent({ data, free }: { data: GroupReportDa
           </p>
         </div>
 
-        {free && (
+        {free && owner && (
           <div className="print-hide rounded-2xl border border-line bg-card px-4 py-2 text-center text-[11px] font-bold text-muted print:hidden">
             {free === "beta" ? "🧪 베타 테스트 · 결제 없이 열린 리포트예요" : "개발 모드 · 결제 설정이 없어 결제 없이 연 리포트예요"}
           </div>
@@ -59,7 +69,7 @@ export default function GroupReportContent({ data, free }: { data: GroupReportDa
         <p className="text-center text-[11px] leading-relaxed text-muted">{report.disclaimer}</p>
       </div>
 
-      <SavePdfButton fileName={pdfName} />
+      <ReportActions owner={owner} pdfName={pdfName} />
     </div>
   );
 }
