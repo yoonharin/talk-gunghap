@@ -1,6 +1,8 @@
 import Link from "next/link";
 import InAppBrowserNotice from "@/components/common/InAppBrowserNotice";
+import SiteFooter from "@/components/common/SiteFooter";
 import RelationshipPicker from "@/components/home/RelationshipPicker";
+import { PRODUCTS } from "@/core/payment/products";
 
 const STEPS = [
   { emoji: "📤", title: "카톡 대화 내보내기", desc: "대화방 설정 → 대화 내보내기 → 텍스트로 저장" },
@@ -9,9 +11,13 @@ const STEPS = [
 ];
 
 const PRICES = [
-  { name: "미리보기", price: "무료", desc: "관계 캐릭터 · 한 줄 총평 · 궁합 점수 미리보기" },
-  { name: "우리 사이 한 장 분석", price: "990원", desc: "대화 스타일 · 주도권 통계 · 궁합 점수 · 관계 별명", highlight: true },
-  { name: "심층 분석", price: "2,900원", desc: "개인별 성향 · 잘 맞는 점과 오해하기 쉬운 점 · 추천 콘텐츠" },
+  { name: "무료 미리보기", price: "무료", desc: "두 사람의 동물 캐릭터 · 관계 유형 · 궁합 점수 · 관계 별명과 총평" },
+  {
+    name: PRODUCTS.basic.orderName,
+    price: `${PRODUCTS.basic.amount.toLocaleString()}원`,
+    desc: "대화 습관 비교 통계 · 자주 한 메시지 TOP 5 · 각자의 대화 사고방식(애착 성향·MBTI 해석, 실제 대화 예시) · 잘 맞는 점과 엇갈리기 쉬운 점 · 관계가 좋아지는 대화법 · PDF 저장",
+    highlight: true,
+  },
 ];
 
 function ExampleCard() {
@@ -115,6 +121,13 @@ export default function Home() {
             </li>
           ))}
         </ul>
+        <p className="mt-3 text-[11px] leading-relaxed text-muted">
+          1회 결제 상품이며 정기결제는 없어요. 결제 직후 웹 화면에서 바로 제공되는 디지털 콘텐츠예요. 생년월일·사주 정보는
+          받지 않고, 카톡 대화 패턴만 AI로 분석하는 재미용 콘텐츠예요.{" "}
+          <Link href="/refund" className="underline">
+            환불 정책 보기
+          </Link>
+        </p>
       </section>
 
       <section className="mt-12 rounded-2xl border border-line bg-card p-5" aria-labelledby="privacy-title">
@@ -132,21 +145,12 @@ export default function Home() {
         </ul>
       </section>
 
-      <footer className="mt-10 text-center text-[11px] leading-relaxed text-muted">
+      <p className="mt-10 text-center text-[11px] leading-relaxed text-muted">
         톡궁합의 분석 결과는 재미를 위한 콘텐츠이며,
         <br />
         실제 관계나 심리 상태를 판단하지 않아요.
-        <br />
-        <span className="mt-3 flex justify-center gap-3">
-          <Link href="/privacy" className="font-bold underline">
-            개인정보처리방침
-          </Link>
-          <Link href="/refund" className="underline">
-            환불 정책
-          </Link>
-        </span>
-        <span className="mt-2 block">상호: [상호 또는 운영자명] · 대표자: [이름] · 문의: [이메일]</span>
-      </footer>
+      </p>
+      <SiteFooter className="mt-4" />
     </div>
   );
 }

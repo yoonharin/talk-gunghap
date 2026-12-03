@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import SiteFooter from "@/components/common/SiteFooter";
 import { PRODUCTS } from "@/core/payment/products";
+import { BUSINESS, POLICY_EFFECTIVE_DATE } from "@/lib/business-info";
 
 export const metadata: Metadata = { title: "환불 정책 - 톡궁합" };
 
 /**
- * 환불 정책. ⚠️ [ ] 표시는 운영자가 채워야 하는 값. 최종 문구는 법률 검토 권장.
+ * 환불 정책. 최종 문구는 법률 검토 권장.
  * 결제 버튼 아래 안내(PayButton)와 내용이 어긋나지 않게 함께 고친다.
  */
 
-const OPERATOR = "[상호 또는 운영자명]";
-const REPRESENTATIVE = "[대표자 이름]";
-const CONTACT = "[문의 이메일]";
-const EFFECTIVE_DATE = "2026년 12월 [ ]일";
+const OPERATOR = BUSINESS.name;
+const REPRESENTATIVE = BUSINESS.representative;
+const CONTACT = BUSINESS.email;
+const EFFECTIVE_DATE = POLICY_EFFECTIVE_DATE;
 
 function H({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-8 text-base font-black">{children}</h2>;
@@ -87,7 +89,9 @@ export default function RefundPage() {
         <ul>
           <li>상호: {OPERATOR}</li>
           <li>대표자: {REPRESENTATIVE}</li>
-          <li>사업자등록번호: [ ] · 통신판매업 신고번호: [ ]</li>
+          <li>사업자등록번호: {BUSINESS.registrationNumber}</li>
+          {BUSINESS.mailOrderNumber && <li>통신판매업 신고번호: {BUSINESS.mailOrderNumber}</li>}
+          <li>사업장 주소: {BUSINESS.address}</li>
           <li>문의: {CONTACT}</li>
         </ul>
 
@@ -97,6 +101,7 @@ export default function RefundPage() {
           </Link>
         </p>
       </article>
+      <SiteFooter className="mt-12" />
     </div>
   );
 }

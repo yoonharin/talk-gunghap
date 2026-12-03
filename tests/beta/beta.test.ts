@@ -71,11 +71,31 @@ describe("proxy (접근 제한)", () => {
     expect(api.status).toBe(401);
   });
 
-  it("개인정보처리방침과 베타 입장 페이지는 열려 있음", async () => {
-    for (const p of ["/privacy", "/refund", "/beta", "/api/beta/login"]) {
+  it("메인·약관·정책과 베타 입장 페이지는 열려 있음", async () => {
+    for (const p of ["/", "/terms", "/privacy", "/refund", "/beta", "/api/beta/login"]) {
       const res = await proxy(new NextRequest(`http://localhost${p}`));
       expect(res.headers.get("location")).toBeNull();
       expect(res.status).toBe(200);
+    }
+  });
+
+  it("메인만 열리고 그 아래 기능 화면은 막힘", async () => {
+    for (const p of ["/upload", "/participants", "/analyzing", "/preview", "/report", "/payment/success"]) {
+      const res = await proxy(new NextRequest(`http://localhost${p}`));
+      expect(res.status).toBe(307);
+    }
+  });
+
+  it("예전 vercel.app 주소는 대표 도메인으로 이동", async () => {
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = "talkgunghap.com";
+    try {
+      const res = await proxy(
+        new NextRequest("https://talk-gunghap.vercel.app/refund?x=1", { headers: { host: "talk-gunghap.vercel.app" } }),
+      );
+      expect(res.status).toBe(308);
+      expect(res.headers.get("location")).toBe("https://talkgunghap.com/refund?x=1");
+    } finally {
+      delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
     }
   });
 

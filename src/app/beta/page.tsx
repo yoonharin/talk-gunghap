@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import BetaLogin from "@/components/beta/BetaLogin";
+import SiteFooter from "@/components/common/SiteFooter";
 
 export default function BetaPage() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-12">
       <header className="flex h-14 items-center">
-        <span className="text-lg font-black tracking-tight">
+        <Link href="/" className="text-lg font-black tracking-tight">
           <span aria-hidden>💬</span> 톡궁합
-        </span>
+        </Link>
       </header>
       <section className="pt-10 text-center">
         <p className="inline-block rounded-full bg-kakao px-3 py-1 text-xs font-bold">베타 테스트</p>
@@ -22,9 +23,7 @@ export default function BetaPage() {
       <Suspense>
         <BetaLogin />
       </Suspense>
-      <Link href="/privacy" className="mt-10 text-center text-xs text-muted underline">
-        개인정보처리방침
-      </Link>
+      <SiteFooter className="mt-10" />
     </div>
   );
 }

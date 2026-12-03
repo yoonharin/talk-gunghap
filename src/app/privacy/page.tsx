@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import SiteFooter from "@/components/common/SiteFooter";
+import { BUSINESS, POLICY_EFFECTIVE_DATE } from "@/lib/business-info";
 
 export const metadata: Metadata = { title: "개인정보처리방침 - 톡궁합" };
 
@@ -9,9 +11,9 @@ export const metadata: Metadata = { title: "개인정보처리방침 - 톡궁합
  * 실제 동작(무엇을 보내고 저장하는지)이 바뀌면 이 문서도 함께 고쳐야 한다.
  */
 
-const EFFECTIVE_DATE = "2026년 12월 [ ]일";
-const OPERATOR = "[운영자 이름 또는 상호]";
-const CONTACT = "[문의 이메일]";
+const EFFECTIVE_DATE = POLICY_EFFECTIVE_DATE;
+const OPERATOR = BUSINESS.name;
+const CONTACT = BUSINESS.email;
 
 function H({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-8 text-base font-black">{children}</h2>;
@@ -117,7 +119,7 @@ export default function PrivacyPage() {
         <H>5. 처리 위탁</H>
         <ul>
           <li>토스페이먼츠(주): 결제 처리 (유료 이용 시)</li>
-          <li>[호스팅 업체, 예: Vercel Inc.]: 서비스 서버 운영</li>
+          <li>Vercel Inc.: 서비스 서버 운영(호스팅)</li>
         </ul>
 
         <H>6. 이용자의 권리</H>
@@ -140,7 +142,7 @@ export default function PrivacyPage() {
 
         <H>9. 개인정보 보호책임자 및 문의</H>
         <ul>
-          <li>책임자: {OPERATOR}</li>
+          <li>책임자: {BUSINESS.representative} ({OPERATOR} 대표)</li>
           <li>문의: {CONTACT}</li>
         </ul>
         <p className="text-xs text-muted">
@@ -150,6 +152,7 @@ export default function PrivacyPage() {
         <H>10. 방침 변경</H>
         <p>이 방침이 바뀌면 서비스 화면을 통해 시행 7일 전에 알립니다.</p>
       </article>
+      <SiteFooter className="mt-12" />
     </div>
   );
 }

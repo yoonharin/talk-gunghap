@@ -9,8 +9,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { BETA_COOKIE, isBetaGateEnabled, verifyBetaCookie } from "@/lib/beta-access";
 
-/** 코드 없이도 열리는 경로 */
-const PUBLIC_PATHS = ["/beta", "/api/beta/login", "/privacy", "/refund"];
+/**
+ * 코드 없이도 열리는 경로: 메인(서비스·가격 소개)과 약관·정책 페이지.
+ * 결제 심사와 검색엔진이 상품·약관을 볼 수 있게 열어 두고, 업로드부터 분석·결제까지만 초대 코드로 막는다.
+ */
+const PUBLIC_PATHS = ["/beta", "/api/beta/login", "/privacy", "/refund", "/terms"];
+const PUBLIC_EXACT = ["/"];
 
 /** 예전 기본 주소. 자체 도메인이 대표 주소가 되면 여기로 들어온 사람을 대표 주소로 보낸다 */
 const LEGACY_HOST = "talk-gunghap.vercel.app";
@@ -26,6 +30,7 @@ export async function proxy(request: NextRequest) {
   if (!isBetaGateEnabled()) return NextResponse.next();
 
   const { pathname, search } = request.nextUrl;
+  if (PUBLIC_EXACT.includes(pathname)) return NextResponse.next();
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return NextResponse.next();
 
   if (await verifyBetaCookie(request.cookies.get(BETA_COOKIE)?.value)) return NextResponse.next();
