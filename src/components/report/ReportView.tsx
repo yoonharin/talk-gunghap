@@ -345,7 +345,7 @@ function ReportContent({
       <p className="text-center text-[11px] leading-relaxed text-muted">{report.disclaimer}</p>
 
       {/* PDF 에만 보이는 출처·날짜 */}
-      <p className="hidden text-center text-[10px] text-muted print:block">톡궁합 · talk-gunghap.vercel.app</p>
+      <p className="hidden text-center text-[10px] text-muted print:block">톡궁합 · talkgunghap.com</p>
 
       <SavePdfButton fileName={pdfName} />
 

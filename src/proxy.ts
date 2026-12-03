@@ -12,7 +12,17 @@ import { BETA_COOKIE, isBetaGateEnabled, verifyBetaCookie } from "@/lib/beta-acc
 /** 코드 없이도 열리는 경로 */
 const PUBLIC_PATHS = ["/beta", "/api/beta/login", "/privacy", "/refund"];
 
+/** 예전 기본 주소. 자체 도메인이 대표 주소가 되면 여기로 들어온 사람을 대표 주소로 보낸다 */
+const LEGACY_HOST = "talk-gunghap.vercel.app";
+
 export async function proxy(request: NextRequest) {
+  // Vercel 은 자체 도메인을 연결하면 대표 주소(VERCEL_PROJECT_PRODUCTION_URL)를 그 도메인으로 바꿔 준다
+  const primaryHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (primaryHost && primaryHost !== LEGACY_HOST && request.headers.get("host") === LEGACY_HOST) {
+    const url = new URL(request.nextUrl.pathname + request.nextUrl.search, `https://${primaryHost}`);
+    return NextResponse.redirect(url, 308);
+  }
+
   if (!isBetaGateEnabled()) return NextResponse.next();
 
   const { pathname, search } = request.nextUrl;
