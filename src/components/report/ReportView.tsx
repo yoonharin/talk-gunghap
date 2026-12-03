@@ -145,7 +145,7 @@ function ReportContent({
 
       {free && (
         <div className="rounded-2xl border border-line bg-card px-4 py-2 text-center text-[11px] font-bold text-muted print:hidden">
-          {free === "beta" ? "🧪 베타 테스트 · 결제 없이 열린 리포트예요" : "개발 모드 · 토스 키가 없어 결제 없이 연 리포트예요"}
+          {free === "beta" ? "🧪 베타 테스트 · 결제 없이 열린 리포트예요" : "개발 모드 · 결제 설정이 없어 결제 없이 연 리포트예요"}
         </div>
       )}
 

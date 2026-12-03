@@ -118,7 +118,7 @@ export default function PrivacyPage() {
 
         <H>5. 처리 위탁</H>
         <ul>
-          <li>토스페이먼츠(주): 결제 처리 (유료 이용 시)</li>
+          <li>코리아포트원(주)(포트원), 한국정보통신(주)(KICC 이지페이): 결제 처리 (유료 이용 시)</li>
           <li>Vercel Inc.: 서비스 서버 운영(호스팅)</li>
         </ul>
 

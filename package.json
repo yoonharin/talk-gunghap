@@ -10,8 +10,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
+    "@portone/browser-sdk": "^0.2.1",
     "@prisma/client": "^7.10.1",
-    "@tosspayments/tosspayments-sdk": "^2.10.0",
     "fflate": "^0.8.3",
     "next": "16.4.6",
     "react": "19.3.0",

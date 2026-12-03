@@ -129,12 +129,13 @@ describe("베타 테스터 결제 생략", () => {
     expect(receipt?.free).toBe("beta");
   });
 
-  it("BETA_FREE_PAYMENT 가 꺼져 있으면 일반 결제(토스)로", async () => {
+  it("BETA_FREE_PAYMENT 가 꺼져 있으면 일반 결제(포트원)로", async () => {
     process.env.BETA_FREE_PAYMENT = "false";
-    process.env.TOSS_SECRET_KEY = "test_sk_x";
-    process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY = "test_ck_x";
+    process.env.NEXT_PUBLIC_PORTONE_STORE_ID = "store-x";
+    process.env.NEXT_PUBLIC_PORTONE_CHANNEL_KEY = "channel-key-x";
+    process.env.PORTONE_API_SECRET = "secret-x";
     const c = (await issueBetaCookie("tester-one"))!;
     const json = await (await preparePOST(apiReq("/api/payment/prepare", { productCode: "basic", inputHash: HASH }, c))).json();
-    expect(json.mode).toBe("toss");
+    expect(json.mode).toBe("portone");
   });
 });

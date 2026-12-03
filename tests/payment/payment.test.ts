@@ -22,8 +22,9 @@ function req(url: string, body: unknown) {
 
 beforeEach(() => {
   process.env.PAYMENT_TOKEN_SECRET = "x".repeat(40);
-  process.env.TOSS_SECRET_KEY = "test_sk_dummy";
-  process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY = "test_ck_dummy";
+  process.env.NEXT_PUBLIC_PORTONE_STORE_ID = "store-test";
+  process.env.NEXT_PUBLIC_PORTONE_CHANNEL_KEY = "channel-key-test";
+  process.env.PORTONE_API_SECRET = "secret-dummy";
 });
 afterEach(() => {
   process.env = { ...ENV };
@@ -71,17 +72,18 @@ describe("POST /api/payment/prepare", () => {
   it("금액은 브라우저가 보낸 값이 아니라 상품표 값", async () => {
     const res = await preparePOST(req("/api/payment/prepare", { productCode: "basic", inputHash: HASH, amount: 1 }));
     const json = await res.json();
-    expect(json.mode).toBe("toss");
+    expect(json.mode).toBe("portone");
     expect(json.amount).toBe(990);
-    expect(json.orderId).toMatch(/^[A-Za-z0-9_=-]{6,64}$/);
+    // KICC 결제 ID 규칙: 40자 이내, 영문·숫자·-·_
+    expect(json.orderId).toMatch(/^[A-Za-z0-9_-]{1,40}$/);
     expect(verifyOrder(json.orderToken)?.inputHash).toBe(HASH);
   });
   it("잘못된 상품·해시는 거절", async () => {
     expect((await preparePOST(req("/api/payment/prepare", { productCode: "vip", inputHash: HASH }))).status).toBe(400);
     expect((await preparePOST(req("/api/payment/prepare", { productCode: "basic", inputHash: "abc" }))).status).toBe(400);
   });
-  it("토스 키가 없으면 배포 환경에서는 503 (개발 모드 우회는 production 에서 동작하지 않음)", async () => {
-    delete process.env.TOSS_SECRET_KEY;
+  it("포트원 설정이 없으면 배포 환경에서는 503 (개발 모드 우회는 production 에서 동작하지 않음)", async () => {
+    delete process.env.PORTONE_API_SECRET;
     vi.stubEnv("NODE_ENV", "production");
     const res = await preparePOST(req("/api/payment/prepare", { productCode: "basic", inputHash: HASH }));
     expect(res.status).toBe(503);
@@ -97,77 +99,86 @@ describe("POST /api/payment/prepare", () => {
   });
 });
 
-describe("POST /api/payment/confirm", () => {
+describe("POST /api/payment/confirm (포트원 조회 검증)", () => {
   const orderToken = () => signOrder({ orderId: "tg-order1", productCode: "basic", amount: 990, inputHash: HASH });
+  const paid = (over: Record<string, unknown> = {}) => ({
+    id: "tg-order1",
+    status: "PAID",
+    storeId: "store-test",
+    orderName: "x",
+    currency: "KRW",
+    amount: { total: 990 },
+    channel: { type: "LIVE", key: "channel-key-test", pgProvider: "KICC_V2" },
+    ...over,
+  });
 
-  function mockToss(responses: { status: number; body: unknown }[]) {
+  function mockPortOne(responses: { status: number; body: unknown }[]) {
     const fetchMock = vi.fn();
     for (const r of responses) fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(r.body), { status: r.status }));
     vi.stubGlobal("fetch", fetchMock);
     return fetchMock;
   }
+  const confirm = (paymentId = "tg-order1") => confirmPOST(req("/api/payment/confirm", { paymentId, orderToken: orderToken() }));
 
-  it("금액을 바꾸면 토스 호출 없이 거절 (위변조)", async () => {
-    const fetchMock = mockToss([]);
-    const res = await confirmPOST(
-      req("/api/payment/confirm", { paymentKey: "pk", orderId: "tg-order1", amount: 10, orderToken: orderToken() }),
-    );
-    expect(res.status).toBe(400);
-    expect((await res.json()).error.code).toBe("AMOUNT_MISMATCH");
+  it("결제 ID가 주문과 다르면 포트원 호출 없이 거절", async () => {
+    const fetchMock = mockPortOne([]);
+    const res = await confirm("tg-other");
+    expect((await res.json()).error.code).toBe("ORDER_MISMATCH");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("주문번호가 다르면 거절", async () => {
-    const res = await confirmPOST(
-      req("/api/payment/confirm", { paymentKey: "pk", orderId: "tg-other", amount: 990, orderToken: orderToken() }),
-    );
-    expect((await res.json()).error.code).toBe("ORDER_MISMATCH");
-  });
-
-  it("정상 승인 → 영수증 발급, 멱등키·Basic 인증 헤더 사용", async () => {
-    const fetchMock = mockToss([
-      { status: 200, body: { paymentKey: "pk", orderId: "tg-order1", orderName: "x", status: "DONE", totalAmount: 990 } },
-    ]);
-    const res = await confirmPOST(
-      req("/api/payment/confirm", { paymentKey: "pk", orderId: "tg-order1", amount: 990, orderToken: orderToken() }),
-    );
+  it("정상 결제 → 영수증 발급, PortOne 인증 헤더로 조회", async () => {
+    const fetchMock = mockPortOne([{ status: 200, body: paid() }]);
+    const res = await confirm();
     const json = await res.json();
     expect(res.status).toBe(200);
     expect(verifyReceipt(json.receiptToken)?.inputHash).toBe(HASH);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("https://api.tosspayments.com/v1/payments/confirm");
-    expect(init.headers["Idempotency-Key"]).toBe("confirm-tg-order1");
-    expect(init.headers.Authorization).toBe(`Basic ${Buffer.from("test_sk_dummy:").toString("base64")}`);
+    expect(url).toBe("https://api.portone.io/payments/tg-order1");
+    expect(init.headers.Authorization).toBe("PortOne secret-dummy");
   });
 
-  it("이미 승인된 결제(중복 요청)는 조회로 확인 후 영수증 발급", async () => {
-    mockToss([
-      { status: 400, body: { code: "ALREADY_PROCESSED_PAYMENT", message: "이미 처리된 결제 입니다." } },
-      { status: 200, body: { paymentKey: "pk", orderId: "tg-order1", orderName: "x", status: "DONE", totalAmount: 990 } },
-    ]);
-    const res = await confirmPOST(
-      req("/api/payment/confirm", { paymentKey: "pk", orderId: "tg-order1", amount: 990, orderToken: orderToken() }),
-    );
-    expect(res.status).toBe(200);
+  it("같은 결제를 다시 확인해도(새로고침) 영수증 발급", async () => {
+    mockPortOne([{ status: 200, body: paid() }, { status: 200, body: paid() }]);
+    expect((await confirm()).status).toBe(200);
+    expect((await confirm()).status).toBe(200);
   });
 
-  it("토스 승인 실패는 영수증 없음", async () => {
-    mockToss([{ status: 403, body: { code: "REJECT_CARD_COMPANY", message: "카드 거절" } }]);
-    const res = await confirmPOST(
-      req("/api/payment/confirm", { paymentKey: "pk", orderId: "tg-order1", amount: 990, orderToken: orderToken() }),
-    );
-    expect(res.status).toBe(400);
+  it("결제 완료 상태가 아니면 409", async () => {
+    mockPortOne([{ status: 200, body: paid({ status: "FAILED" }) }]);
+    const res = await confirm();
+    expect(res.status).toBe(409);
     expect((await res.json()).receiptToken).toBeUndefined();
   });
 
-  it("승인 응답 금액이 다르면 영수증 없음", async () => {
-    mockToss([
-      { status: 200, body: { paymentKey: "pk", orderId: "tg-order1", orderName: "x", status: "DONE", totalAmount: 10 } },
-    ]);
-    const res = await confirmPOST(
-      req("/api/payment/confirm", { paymentKey: "pk", orderId: "tg-order1", amount: 990, orderToken: orderToken() }),
-    );
-    expect(res.status).toBe(409);
+  it("금액·통화·상점·채널이 다르면 영수증 없음 (위변조)", async () => {
+    for (const over of [
+      { amount: { total: 10 } },
+      { currency: "USD" },
+      { storeId: "store-other" },
+      { channel: { type: "LIVE", key: "channel-key-other" } },
+    ]) {
+      mockPortOne([{ status: 200, body: paid(over) }]);
+      const res = await confirm();
+      expect(res.status).toBe(400);
+      expect((await res.json()).error.code).toBe("PAYMENT_MISMATCH");
+    }
+  });
+
+  it("테스트 채널 결제는 배포 환경에서 거절, 허용 설정이 있으면 통과", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    mockPortOne([{ status: 200, body: paid({ channel: { type: "TEST", key: "channel-key-test" } }) }]);
+    expect((await (await confirm()).json()).error.code).toBe("TEST_PAYMENT");
+
+    process.env.PORTONE_ALLOW_TEST_PAYMENTS = "true";
+    mockPortOne([{ status: 200, body: paid({ channel: { type: "TEST", key: "channel-key-test" } }) }]);
+    expect((await confirm()).status).toBe(200);
+    vi.unstubAllEnvs();
+  });
+
+  it("포트원에 없는 결제는 404", async () => {
+    mockPortOne([{ status: 404, body: { type: "PAYMENT_NOT_FOUND", message: "not found" } }]);
+    expect((await confirm()).status).toBe(404);
   });
 });
 

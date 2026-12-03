@@ -8,8 +8,8 @@ import { confirmPaymentOnServer } from "@/lib/payment-client";
 import { useAnalysisResult } from "@/lib/use-analysis-result";
 
 /**
- * 토스 결제창이 결제 후 보내 주는 페이지: /payment/success?paymentKey&orderId&amount
- * 여기서 서버 승인을 마쳐야 결제가 최종 완료된다.
+ * 결제창이 끝난 뒤 오는 페이지: /payment/success?paymentId=... (실패·취소면 &code=...&message=...)
+ * 여기서 서버가 포트원에 결제를 조회·검증해야 결제가 최종 완료된다.
  */
 export default function PaymentSuccess() {
   const router = useRouter();
@@ -22,20 +22,25 @@ export default function PaymentSuccess() {
     if (result === undefined || started.current) return;
     started.current = true;
 
-    const paymentKey = params.get("paymentKey") ?? "";
-    const orderId = params.get("orderId") ?? "";
-    const amount = Number(params.get("amount"));
+    const orderId = params.get("paymentId") ?? "";
+    const failCode = params.get("code");
     const pending = getPendingOrder();
+
+    // 모바일에서 결제를 취소·실패하면 같은 주소에 code 가 붙어서 온다 → 실패 화면으로
+    if (failCode) {
+      const q = new URLSearchParams({ code: failCode, message: params.get("message") ?? "" });
+      router.replace(`/payment/fail?${q}`);
+      return;
+    }
 
     (async () => {
       if (!result) return setError("분석 결과가 없어요. 결제한 창(탭)에서 다시 열어 주세요.");
       // 이미 승인된 주문이면(새로고침 등) 바로 리포트로
       if (result.payment?.orderId === orderId) return router.replace("/report");
       if (!pending || pending.orderId !== orderId) return setError("주문 정보를 찾을 수 없어요.");
-      // 결제창이 돌려준 금액이 우리가 요청한 금액과 같은지 먼저 확인 (서버에서도 다시 확인)
-      if (amount !== pending.amount) return setError("결제 금액이 주문과 달라요. 결제가 승인되지 않았어요.");
 
-      const r = await confirmPaymentOnServer({ paymentKey, orderId, amount, orderToken: pending.orderToken });
+      // 금액·상태는 서버가 포트원에 직접 조회해서 확인한다
+      const r = await confirmPaymentOnServer({ paymentId: orderId, orderToken: pending.orderToken });
       if (!r.ok) return setError(r.message);
       setPendingOrder(null);
       updateAnalysisResult({ payment: r.payment, deep: { status: "none" } });

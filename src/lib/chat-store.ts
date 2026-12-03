@@ -34,7 +34,7 @@ export type DeepState =
 export interface PaymentState {
   orderId: string;
   receiptToken: string;
-  /** 결제 없이 연 경우: dev = 개발 환경(토스 키 없음), beta = 베타 테스터 */
+  /** 결제 없이 연 경우: dev = 개발 환경(결제 설정 없음), beta = 베타 테스터 */
   free?: "dev" | "beta";
 }
 

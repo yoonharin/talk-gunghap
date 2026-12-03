@@ -54,7 +54,7 @@ export default function PayButton({ result }: { result: LocalAnalysisResult }) {
         </p>
       )}
       <p className="mt-2 text-center text-[11px] leading-relaxed text-muted">
-        토스페이먼츠로 안전하게 결제돼요. 결제 후 AI가 상세 리포트를 만들어요.
+        카드로 안전하게 결제돼요. 결제 후 AI가 상세 리포트를 만들어요.
       </p>
 
       {/* 결제 전 안내 (디지털 콘텐츠 청약철회 제한 고지) — /refund 와 내용을 맞춘다 */}
