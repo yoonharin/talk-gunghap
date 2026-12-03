@@ -61,6 +61,18 @@ export default function UploadForm() {
     }
   }
 
+  /** 대화 파일이 없는 사람(결제 심사 담당자 포함)도 끝까지 체험할 수 있게, 예시 대화 파일로 진행한다 */
+  async function trySample() {
+    const name = type === "friend_group" ? "sample-group-chat.txt" : "sample-chat.txt";
+    try {
+      const res = await fetch(`/samples/${name}`);
+      if (!res.ok) throw new Error();
+      await handleFile(new File([await res.blob()], type === "friend_group" ? "예시-단체-대화.txt" : "예시-대화.txt", { type: "text/plain" }));
+    } catch {
+      setState({ kind: "error", messages: ["예시 대화를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."] });
+    }
+  }
+
   function goNext() {
     if (state.kind !== "done" || !type) return;
     setUploadedChat({
@@ -185,6 +197,15 @@ export default function UploadForm() {
         </span>
         <span className="text-xs text-muted">TXT · ZIP · CSV · 또는 여기로 끌어다 놓기 · 최대 50MB</span>
       </button>
+      )}
+      {state.kind !== "done" && state.kind !== "reading" && (
+        <button
+          type="button"
+          onClick={trySample}
+          className="-mt-3 self-center rounded-full border border-line bg-card px-4 py-2 text-sm font-bold text-foreground transition hover:bg-brand-soft/50"
+        >
+          <span aria-hidden>💬</span> 파일이 없나요? 예시 대화로 체험해 보기
+        </button>
       )}
       <input
         ref={inputRef}

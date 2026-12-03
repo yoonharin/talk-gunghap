@@ -90,7 +90,7 @@ export default function RefundPage() {
           <li>상호: {OPERATOR}</li>
           <li>대표자: {REPRESENTATIVE}</li>
           <li>사업자등록번호: {BUSINESS.registrationNumber}</li>
-          {BUSINESS.mailOrderNumber && <li>통신판매업 신고번호: {BUSINESS.mailOrderNumber}</li>}
+          {BUSINESS.mailOrderNumber && <li>통신판매업 신고: {BUSINESS.mailOrderNumber}</li>}
           <li>사업장 주소: {BUSINESS.address}</li>
           <li>문의: {CONTACT}</li>
         </ul>

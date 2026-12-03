@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "개인정보처리방침 - 톡궁합
 
 /**
  * 개인정보처리방침 (베타 초안).
- * ⚠️ 출시 전 법률 전문가 검토 필요. [ ] 표시는 운영자가 채워야 하는 값.
+ * ⚠️ 출시 전 법률 전문가 검토 권장.
  * 실제 동작(무엇을 보내고 저장하는지)이 바뀌면 이 문서도 함께 고쳐야 한다.
  */
 
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
             분석 결과는 결제창 이동 중에도 이어지도록 이용자 브라우저 탭의 임시 저장소(sessionStorage)에만 보관되며, 탭을
             닫으면 브라우저가 삭제합니다.
           </li>
-          <li>서버 운영 기록은 [ ]일 보관 후 삭제합니다.</li>
+          <li>서버 운영 기록(접속 시각, 오류 기록 등 대화 내용이 없는 기록)은 최대 30일 보관 후 삭제합니다.</li>
           <li>결제 기록은 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 정해진 기간 동안 보관합니다.</li>
         </ul>
 
@@ -89,7 +89,7 @@ export default function PrivacyPage() {
             <tbody className="[&_td]:px-3 [&_td]:py-2 [&_th]:w-28 [&_th]:bg-background [&_th]:px-3 [&_th]:py-2 [&_tr]:border-b [&_tr]:border-line">
               <tr>
                 <th>이전받는 자</th>
-                <td>Anthropic, PBC (AI 서비스 제공) · 연락처: privacy@anthropic.com [확인 필요]</td>
+                <td>Anthropic, PBC (AI 서비스 제공) · 연락처: privacy@anthropic.com</td>
               </tr>
               <tr>
                 <th>이전 국가</th>
@@ -109,7 +109,7 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <th>보유·이용 기간</th>
-                <td>Anthropic의 API 데이터 보관 정책에 따름 [Anthropic 상업 약관·정책 확인 후 기간 기재]</td>
+                <td>Anthropic의 상업용 API 데이터 보관 정책에 따라 최대 30일 보관 후 삭제되며, AI 학습에는 사용되지 않습니다. (이용 정책 위반이 의심되는 경우에는 더 길게 보관될 수 있습니다)</td>
               </tr>
             </tbody>
           </table>

@@ -23,5 +23,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // 정적 파일(빌드 결과·이미지·아이콘)과 링크 미리보기 이미지는 거치지 않는다
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|characters/|opengraph-image|twitter-image).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|characters/|samples/|opengraph-image|twitter-image).*)"],
 };
