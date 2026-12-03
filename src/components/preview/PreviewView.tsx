@@ -7,7 +7,8 @@ import RedirectHome from "@/components/common/RedirectHome";
 import PayButton from "@/components/preview/PayButton";
 import { useAnalysisResult } from "@/lib/use-analysis-result";
 import { RELATIONSHIP_LABEL } from "@/lib/relationship";
-import { buildPairReportData } from "@/lib/report-data";
+import { GroupChemistryScore, GroupCover } from "@/components/report/GroupParts";
+import { buildGroupReportData, buildPairReportData } from "@/lib/report-data";
 
 /** 990원 리포트에서만 볼 수 있는 섹션 (잠금 표시) */
 const LOCKED = [
@@ -18,6 +19,15 @@ const LOCKED = [
   { emoji: "🌱", title: "사이가 더 좋아지는 대화법", desc: "바로 써먹는 한마디까지" },
 ];
 
+/** 단톡방 990원 리포트에서만 볼 수 있는 섹션 */
+const GROUP_LOCKED = [
+  { emoji: "👯", title: "베스트 케미 조합 TOP 3", desc: "누가 누구랑 제일 잘 주고받을까?" },
+  { emoji: "📊", title: "멤버별 대화 습관 비교", desc: "말 꺼내기, 질문, 웃음까지" },
+  { emoji: "🧠", title: "멤버별 대화 사고방식", desc: "애착 성향과 MBTI까지" },
+  { emoji: "💞", title: "우리 방이 잘 굴러가는 이유", desc: "이 방만의 케미 포인트" },
+  { emoji: "🌱", title: "더 즐거운 단톡방 대화법", desc: "멤버별 바로 써먹는 한마디" },
+];
+
 export default function PreviewView() {
   const result = useAnalysisResult();
 
@@ -26,6 +36,7 @@ export default function PreviewView() {
 
   const label = RELATIONSHIP_LABEL[result.relationshipType];
   const data = buildPairReportData(result);
+  const group = data ? null : buildGroupReportData(result);
 
   return (
     <div className="flex flex-col gap-5 pt-2">
@@ -66,8 +77,39 @@ export default function PreviewView() {
             <PayButton result={result} />
           </section>
         </>
+      ) : group ? (
+        <>
+          <GroupCover data={group} />
+          <GroupChemistryScore data={group} />
+
+          {/* 990원 유도: 잠긴 섹션 목록 */}
+          <section className="rounded-3xl border-2 border-brand bg-card p-5">
+            <p className="text-center text-lg font-black">
+              우리 단톡방은 왜 {group.chemistry.total}점일까?
+              <br />
+              <span className="text-brand">멤버별 이야기</span>가 남아 있어요
+            </p>
+            <ul className="mt-4 flex flex-col gap-2">
+              {GROUP_LOCKED.map((l) => (
+                <li key={l.title} className="flex items-center gap-3 rounded-2xl bg-background px-4 py-3">
+                  <span className="text-xl" aria-hidden>
+                    {l.emoji}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold">{l.title}</p>
+                    <p className="text-xs text-muted">{l.desc}</p>
+                  </div>
+                  <span className="text-lg" aria-label="잠김">
+                    🔒
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <PayButton result={result} />
+          </section>
+        </>
       ) : (
-        // 단체방: 동물만 보여 준다 (990원 리포트는 1:1만 지원)
+        // 예전 형식의 단체방 결과: 동물만 보여 준다
         <section className="rounded-3xl border border-line bg-card p-5 shadow-lg shadow-brand/10">
           <h1 className="mb-4 text-center text-xl font-black">우리 단톡방을 동물로 표현하면?</h1>
           <div className="grid grid-cols-3 gap-2">
@@ -94,7 +136,7 @@ export default function PreviewView() {
       )}
 
       <p className="text-center text-[11px] leading-relaxed text-muted">
-        동물과 궁합 점수는 대화 속 표현 습관으로 정한 재미용 결과예요.
+        {group ? "동물과 케미 지수" : "동물과 궁합 점수"}는 대화 속 표현 습관으로 정한 재미용 결과예요.
         <br />
         실제 성격이나 마음을 판단하지 않아요.
       </p>

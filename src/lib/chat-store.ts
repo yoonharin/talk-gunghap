@@ -7,6 +7,7 @@
  */
 
 import type { CharacterAssignment } from "@/core/analysis/character";
+import type { GroupChemistry } from "@/core/analysis/group-chemistry";
 import type { RoleAssignment } from "@/core/analysis/roles";
 import type { ChatStatistics } from "@/core/analysis/statistics";
 import type { DeepPart, PreviewPart } from "@/core/ai/schema";
@@ -44,7 +45,8 @@ export interface AiContext {
   inputJson: string;
   /** inputJson 의 SHA-256 (결제 영수증에 묶인다) */
   inputHash: string;
-  people: { A: { id: string; name: string }; B: { id: string; name: string } };
+  /** "A", "B", "C"… → 실제 참여자 (1:1은 A·B, 단톡방은 최대 F) */
+  people: Record<string, { id: string; name: string }>;
 }
 
 export interface UploadedChat {
@@ -73,6 +75,8 @@ export interface LocalAnalysisResult {
   characters: CharacterAssignment[];
   /** 역할 유형 (연인: 직진 연애러, 친구: 칼답 요정, 가족: K-장녀 …) */
   roles?: RoleAssignment[];
+  /** 단톡방 케미 지수·베스트 조합 (단톡방일 때만) */
+  group?: GroupChemistry;
   ai: AiPreviewState;
   aiContext?: AiContext;
   payment?: PaymentState;

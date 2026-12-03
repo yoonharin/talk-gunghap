@@ -14,7 +14,7 @@ export const MAX_FILE_BYTES: Record<UploadTier, number> = {
 export const MIN_USER_MESSAGES = 30;
 export const MIN_MESSAGES_PER_PARTICIPANT = 5;
 export const GROUP_MIN_PARTICIPANTS = 3;
-export const GROUP_MAX_PARTICIPANTS = 20;
+export const GROUP_MAX_PARTICIPANTS = 6;
 
 export type ValidationCode =
   | "FILE_EMPTY"
@@ -104,7 +104,7 @@ export function validateParsedChat(chat: ParsedChat): ValidationResult {
 /**
  * 관계 유형에 맞게 분석 대상을 골랐는지 검사한다.
  * - 1:1(연인/친구): 정확히 2명
- * - 단체방: 3~20명
+ * - 단체방: 3~6명 (AI 상세 분석 비용·시간 때문에 최대 6명)
  */
 export function validateSelection(
   chat: ParsedChat,
@@ -144,7 +144,7 @@ export function validateSelection(
   return result(errors, warnings);
 }
 
-/** 1:1 관계는 메시지가 많은 두 명을 기본 선택한다. 단체방은 상위 20명. */
+/** 1:1 관계는 메시지가 많은 두 명을 기본 선택한다. 단체방은 메시지가 많은 순서로 최대 6명. */
 export function defaultSelection(chat: ParsedChat, relationshipType: RelationshipType): string[] {
   const limit = relationshipType === "friend_group" ? GROUP_MAX_PARTICIPANTS : 2;
   return chat.participants.slice(0, limit).map((p) => p.id);

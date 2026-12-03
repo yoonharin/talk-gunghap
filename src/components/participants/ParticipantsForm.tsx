@@ -110,7 +110,7 @@ export default function ParticipantsForm() {
         </h1>
         <p className="mt-2 text-sm text-muted">
           {isGroup
-            ? `${GROUP_MIN_PARTICIPANTS}명~${GROUP_MAX_PARTICIPANTS}명까지 고를 수 있어요. 결과에 보일 이름도 바꿀 수 있어요.`
+            ? `${GROUP_MIN_PARTICIPANTS}명~${GROUP_MAX_PARTICIPANTS}명까지 고를 수 있어요. 대화를 많이 한 순서로 먼저 골라 뒀어요. 다른 사람을 넣으려면 한 명을 빼 주세요.`
             : lockedPair
               ? "대화한 두 사람이에요. 결과에 보일 이름을 바꿀 수 있어요."
               : "대화에 여러 사람이 있어요. 분석할 두 사람을 골라 주세요."}

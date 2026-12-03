@@ -14,14 +14,19 @@ import type { z } from "zod";
 import { buildUserPrompt, DISCLAIMER, PROMPT_VERSION, SYSTEM_PROMPT, type AnalysisMode } from "./prompts";
 import {
   AiDeepSchema,
+  AiGroupDynamicsSchema,
+  AiGroupPeopleSchema,
   AiPreviewSchema,
   AiReportValidationError,
   normalizeDeep,
+  normalizeGroupDynamics,
   normalizePreview,
+  normalizeThinkingStyles,
   type AiAnalysisRequest,
   type DeepPart,
   type PreviewPart,
 } from "./schema";
+import type { ThinkingStyle } from "@/types/report";
 
 export const DEFAULT_MODEL = "claude-haiku-5-5";
 const MAX_ATTEMPTS = 2; // 형식 오류 시 1번만 다시 시도
@@ -60,15 +65,18 @@ export function isAiConfigured(): boolean {
 
 function effortFromEnv(mode: AnalysisMode): Effort {
   // 심층 리포트는 응답이 길어서(약 1만 토큰) medium 이면 서버 제한(60초)을 넘기기 쉽다 → 기본 low
-  const e = mode === "deep" ? (process.env.ANTHROPIC_DEEP_EFFORT ?? "low") : process.env.ANTHROPIC_EFFORT;
+  const e = mode === "preview" ? process.env.ANTHROPIC_EFFORT : (process.env.ANTHROPIC_DEEP_EFFORT ?? "low");
   return e === "low" || e === "high" ? e : "medium";
 }
 
-async function run<S extends typeof AiPreviewSchema | typeof AiDeepSchema, R>(
+type AnySchema = typeof AiPreviewSchema | typeof AiDeepSchema | typeof AiGroupPeopleSchema | typeof AiGroupDynamicsSchema;
+
+async function run<S extends AnySchema, R>(
   input: AiAnalysisRequest,
   mode: AnalysisMode,
   schema: S,
   normalize: (parsed: z.infer<S>) => R,
+  labels: readonly string[] = [],
 ): Promise<{ result: R; meta: AiRunMeta }> {
   if (!isAiConfigured()) throw new AiNotConfiguredError();
 
@@ -76,7 +84,7 @@ async function run<S extends typeof AiPreviewSchema | typeof AiDeepSchema, R>(
   // 서버 함수 제한(60초) 안에 오류 응답까지 돌려줄 수 있게 요청 시간을 짧게 잡는다.
   const client = new Anthropic({ timeout: 50_000, maxRetries: 1 });
   const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
-  const userPrompt = buildUserPrompt(input, mode);
+  const userPrompt = buildUserPrompt(input, mode, labels);
 
   let inputTokens = 0;
   let outputTokens = 0;
@@ -134,4 +142,26 @@ export function runPreviewAnalysis(input: AiAnalysisRequest): Promise<{ result: 
 
 export function runDeepAnalysis(input: AiAnalysisRequest): Promise<{ result: DeepPart; meta: AiRunMeta }> {
   return run(input, "deep", AiDeepSchema, (p) => normalizeDeep(p, DISCLAIMER, input.excerpt.length));
+}
+
+/** 단톡방 ①: 멤버 몇 명(labels)의 사고방식 */
+export function runGroupPeopleAnalysis(
+  input: AiAnalysisRequest,
+  labels: readonly string[],
+): Promise<{ result: ThinkingStyle[]; meta: AiRunMeta }> {
+  return run(
+    input,
+    "group-people",
+    AiGroupPeopleSchema,
+    (p) => normalizeThinkingStyles(p.thinkingStyles, labels, input.excerpt.length),
+    labels,
+  );
+}
+
+/** 단톡방 ②: 방 전체의 잘 맞는 점·엇갈리는 점·대화법 */
+export function runGroupDynamicsAnalysis(
+  input: AiAnalysisRequest,
+): Promise<{ result: Omit<DeepPart, "thinkingStyles" | "disclaimer">; meta: AiRunMeta }> {
+  const labels = input.people.map((p) => p.label);
+  return run(input, "group-dynamics", AiGroupDynamicsSchema, (p) => normalizeGroupDynamics(p, labels));
 }

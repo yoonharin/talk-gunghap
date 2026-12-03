@@ -1,5 +1,6 @@
 "use client";
 
+import { computeGroupChemistry } from "@/core/analysis/group-chemistry";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import RedirectHome from "@/components/common/RedirectHome";
@@ -81,6 +82,10 @@ export default function AnalyzingView() {
         set(2, "running");
         const characters = assignCharacters(statistics.participants);
         const roles = assignRoles(statistics.participants, uploaded.relationshipType);
+        const group =
+          uploaded.relationshipType === "friend_group"
+            ? computeGroupChemistry(chat, statistics.participants, statistics.activeDays)
+            : undefined;
         await pause(STEP_PACING_MS);
         set(2, "done");
 
@@ -89,9 +94,7 @@ export default function AnalyzingView() {
         const aiContext = await prepareAiContext(chat, uploaded.relationshipType, statistics, characters, roles);
         const ai: AiPreviewState = aiContext
           ? await requestPreview(aiContext)
-          : characters.length === 2
-            ? { status: "failed", message: "텍스트 대화가 너무 적어 AI 분석을 건너뛰었어요." }
-            : { status: "skipped" };
+          : { status: "failed", message: "텍스트 대화가 너무 적어 AI 분석을 건너뛰었어요." };
         const r: LocalAnalysisResult = {
           relationshipType: uploaded.relationshipType,
           statistics,
@@ -99,6 +102,7 @@ export default function AnalyzingView() {
           preparedMessageCount: prepared,
           characters,
           roles,
+          group,
           ai,
           aiContext: aiContext ?? undefined,
           deep: { status: "none" },

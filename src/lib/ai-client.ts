@@ -6,10 +6,12 @@
 import type { CharacterAssignment } from "@/core/analysis/character";
 import type { RoleAssignment } from "@/core/analysis/roles";
 import type { ChatStatistics } from "@/core/analysis/statistics";
-import { buildAiInput, type AiExcerptLine } from "@/core/ai/input-builder";
+import { buildAiInput, SPEAKERS, type AiExcerptLine } from "@/core/ai/input-builder";
+import { DISCLAIMER } from "@/core/ai/prompts";
 import { personalizeReport, type DeepPart, type PreviewPart } from "@/core/ai/schema";
 import type { AiContext, AiPreviewState, DeepState } from "@/lib/chat-store";
 import type { ParsedChat, RelationshipType } from "@/types/chat";
+import type { ThinkingStyle } from "@/types/report";
 
 const TIMEOUT_MS = 150_000;
 
@@ -18,7 +20,7 @@ export async function sha256Hex(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** AI에 보낼 입력을 만든다. 1:1 대화가 아니면 null */
+/** AI에 보낼 입력을 만든다. 1:1은 2명, 단톡방은 3~6명이 아니면 null */
 export async function prepareAiContext(
   chat: ParsedChat,
   relationshipType: RelationshipType,
@@ -26,21 +28,21 @@ export async function prepareAiContext(
   characters: CharacterAssignment[],
   roles?: RoleAssignment[],
 ): Promise<AiContext | null> {
-  if (characters.length !== 2) return null;
+  const isGroup = relationshipType === "friend_group";
+  if (isGroup ? characters.length < 3 || characters.length > SPEAKERS.length : characters.length !== 2) return null;
 
   // AI에도 "K-장녀 · 관심 많은 강아지"처럼 역할 유형을 함께 알려 준다
   const withRole = (c: CharacterAssignment): CharacterAssignment => {
     const role = roles?.find((f) => f.participantId === c.participantId)?.role;
     return role ? { ...c, character: { ...c.character, name: `${role.name} · ${c.character.name}` } } : c;
   };
-  const [a, b] = (characters as [CharacterAssignment, CharacterAssignment]).map(withRole) as [
-    CharacterAssignment,
-    CharacterAssignment,
-  ];
   const statOf = (id: string) => statistics.participants.find((p) => p.participantId === id)!;
-  const input = buildAiInput(chat, relationshipType, [a, b], {
-    a: statOf(a.participantId),
-    b: statOf(b.participantId),
+  // 메시지가 많은 사람부터 A, B, C…
+  const members = [...characters]
+    .sort((x, y) => statOf(y.participantId).messageCount - statOf(x.participantId).messageCount)
+    .map(withRole);
+  const input = buildAiInput(chat, relationshipType, members, {
+    people: members.map((m) => statOf(m.participantId)),
     activeDays: statistics.activeDays,
   });
   if (input.excerpt.length < 10) return null;
@@ -49,15 +51,16 @@ export async function prepareAiContext(
   return {
     inputJson,
     inputHash: await sha256Hex(inputJson),
-    people: { A: { id: a.participantId, name: a.name }, B: { id: b.participantId, name: b.name } },
+    people: Object.fromEntries(members.map((m, i) => [SPEAKERS[i], { id: m.participantId, name: m.name }])),
   };
 }
 
 function personalize<T>(value: T, ctx: AiContext): T {
+  const labels = Object.keys(ctx.people);
   return personalizeReport(
     value,
-    { A: ctx.people.A.name, B: ctx.people.B.name },
-    { A: ctx.people.A.id, B: ctx.people.B.id },
+    Object.fromEntries(labels.map((l) => [l, ctx.people[l].name])),
+    Object.fromEntries(labels.map((l) => [l, ctx.people[l].id])),
   );
 }
 
@@ -96,6 +99,8 @@ export async function requestPreview(ctx: AiContext): Promise<AiPreviewState> {
 
 /** 결제 후 심층 리포트 AI 분석 */
 export async function requestDeep(ctx: AiContext, receiptToken: string): Promise<DeepState> {
+  const labels = Object.keys(ctx.people);
+  if (labels.length > 2) return requestGroupDeep(ctx, receiptToken, labels);
   try {
     const { res, json } = await post("/api/analysis/deep", { inputJson: ctx.inputJson, receiptToken });
     if (res.status === 503 && errCode(json) === "AI_NOT_CONFIGURED") return { status: "sample" };
@@ -103,6 +108,40 @@ export async function requestDeep(ctx: AiContext, receiptToken: string): Promise
     const model = String((json.meta as { model?: string } | undefined)?.model ?? "");
     const deep = resolveExamples(personalize(json.deep as DeepPart, ctx), ctx);
     return { status: "done", deep, model };
+  } catch {
+    return { status: "failed", message: "상세 리포트 응답이 너무 늦거나 연결이 끊겼어요." };
+  }
+}
+
+/**
+ * 단톡방 상세 리포트: 한 번에 쓰면 서버 제한(60초)을 넘기므로
+ * "멤버 2명씩 사고방식" + "방 전체 분석"으로 나눠 동시에 요청하고 합친다.
+ */
+async function requestGroupDeep(ctx: AiContext, receiptToken: string, labels: string[]): Promise<DeepState> {
+  const chunks: string[][] = [];
+  for (let i = 0; i < labels.length; i += 2) chunks.push(labels.slice(i, i + 2));
+  try {
+    const calls = [
+      post("/api/analysis/deep", { inputJson: ctx.inputJson, receiptToken, part: { kind: "group" } }),
+      ...chunks.map((c) =>
+        post("/api/analysis/deep", { inputJson: ctx.inputJson, receiptToken, part: { kind: "people", labels: c } }),
+      ),
+    ];
+    const [group, ...people] = await Promise.all(calls);
+    const all = [group, ...people];
+    if (all.some(({ res, json }) => res.status === 503 && errCode(json) === "AI_NOT_CONFIGURED")) return { status: "sample" };
+    const bad = all.find(({ res, json }) => !res.ok || !json);
+    if (bad) return { status: "failed", message: errMessage(bad.json, "상세 리포트를 만들지 못했어요.") };
+    if (!group.json?.dynamics || people.some((p) => !Array.isArray(p.json?.thinkingStyles))) {
+      return { status: "failed", message: "상세 리포트를 만들지 못했어요." };
+    }
+    const deep: DeepPart = {
+      thinkingStyles: people.flatMap((p) => p.json!.thinkingStyles as ThinkingStyle[]),
+      ...(group.json.dynamics as Omit<DeepPart, "thinkingStyles" | "disclaimer">),
+      disclaimer: DISCLAIMER,
+    };
+    const model = String((group.json.meta as { model?: string } | undefined)?.model ?? "");
+    return { status: "done", deep: resolveExamples(personalize(deep, ctx), ctx), model };
   } catch {
     return { status: "failed", message: "상세 리포트 응답이 너무 늦거나 연결이 끊겼어요." };
   }
@@ -119,7 +158,7 @@ export function resolveExamples(deep: DeepPart, ctx: AiContext): DeepPart {
   } catch {
     return deep;
   }
-  const idOf = (who: "A" | "B") => (who === "A" ? ctx.people.A.id : ctx.people.B.id);
+  const idOf = (who: string) => ctx.people[who]?.id ?? who;
   return {
     ...deep,
     thinkingStyles: deep.thinkingStyles.map((t) => ({

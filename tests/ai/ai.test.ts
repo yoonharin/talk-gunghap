@@ -24,8 +24,7 @@ const stats = computeStatistics(chat);
 const chars = assignCharacters(stats.participants);
 const statOf = (id: string) => stats.participants.find((p) => p.participantId === id)!;
 const input = buildAiInput(chat, "couple", [chars[0], chars[1]], {
-  a: statOf(chars[0].participantId),
-  b: statOf(chars[1].participantId),
+  people: [statOf(chars[0].participantId), statOf(chars[1].participantId)],
   activeDays: stats.activeDays,
 });
 

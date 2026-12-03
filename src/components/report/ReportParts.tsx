@@ -90,17 +90,19 @@ export function ReportCover({ data }: { data: PairReportData }) {
   );
 }
 
-/** 세부 항목을 누르면 뜨는 "왜 이 점수인지" 팝업 */
-function ScoreReasonDialog({
+/** 세부 항목을 누르면 뜨는 "왜 이 점수인지" 팝업 (1:1 궁합 점수·단톡방 케미 지수 공통) */
+export function ScoreReasonDialog({
   item,
   score,
   reason,
   onClose,
+  note = "총점은 두 동물의 기질 조합으로 정하고, 세부 항목은 실제 대화 숫자로 위아래를 조정했어요. 재미로 보는 지표예요.",
 }: {
   item: { label: string; weight: number } | null;
   score: number | null;
-  reason: SubScoreReason | null;
+  reason: Pick<SubScoreReason, "measures" | "facts" | "summary"> & { versusTotal?: string } | null;
   onClose: () => void;
+  note?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const open = !!item && !!reason;
@@ -148,11 +150,11 @@ function ScoreReasonDialog({
             ))}
           </ul>
           <p className="mt-3 text-sm leading-relaxed">{reason.summary}</p>
-          <p className="mt-1 text-sm font-bold leading-relaxed text-brand-strong">{reason.versusTotal}</p>
+          {reason.versusTotal && (
+            <p className="mt-1 text-sm font-bold leading-relaxed text-brand-strong">{reason.versusTotal}</p>
+          )}
 
-          <p className="mt-4 text-[11px] leading-relaxed text-muted">
-            총점은 두 동물의 기질 조합으로 정하고, 세부 항목은 실제 대화 숫자로 위아래를 조정했어요. 재미로 보는 지표예요.
-          </p>
+          <p className="mt-4 text-[11px] leading-relaxed text-muted">{note}</p>
           <button
             type="button"
             onClick={onClose}
